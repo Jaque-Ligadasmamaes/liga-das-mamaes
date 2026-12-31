@@ -31,9 +31,7 @@ export function SessaoProvider({ children }) {
   }, [carregar]);
 
   const pode = (mod) => s.admin || s.modulos.some((m) => m.modulo === mod && m.nivel === s.nivel && m.liberado);
-  const entrarGoogle = () => sb.auth.signInWithOAuth({
-    provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: 'select_account' } },
-  });
+  const entrarGoogle = ({ token, nonce }) => sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
   const sair = async () => { await sb.auth.signOut(); carregar(); };
   return <Ctx.Provider value={{ ...s, pode, entrarGoogle, sair, recarregar: carregar }}>{children}</Ctx.Provider>;
 }
