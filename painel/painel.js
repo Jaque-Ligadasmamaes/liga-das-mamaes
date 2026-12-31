@@ -414,7 +414,7 @@ async function telaAprovar() {
         <input type="url" inputmode="url" placeholder="Cole aqui o link de afiliado" data-linkinput="${r.id}" style="width:100%;margin:.5rem 0">
         <button class="btn peq" data-salvarlink="${r.id}">Salvar link</button>
       </div>` : '';
-  const bloco = (titulo, itens, ent, sim, nao, simTxt) => `<h2 class="titulo-sec">${titulo}</h2>` + (itens.length ? itens.map((r) => `
+  const bloco = (titulo, itens, ent, sim, nao, simTxt, lote) => `<h2 class="titulo-sec">${titulo}</h2>` + (lote && itens.length > 1 ? `<p class="small muted">Descarte ou edite o que não quiser. Depois publique o resto de uma vez.</p><button class="btn verde peq" style="margin-bottom:.75rem" data-lote="${ent}|${sim}|${itens.map((r) => r.id).join(',')}">Publicar os ${itens.length} de uma vez</button>` : '') + (itens.length ? itens.map((r) => `
     <div class="item"><div class="linha">${r.imagem_url || r.foto_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url || r.foto_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
       ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}${r.passos ? `<p class="small" style="white-space:pre-wrap">${esc(r.itens || '')}
 
@@ -451,6 +451,15 @@ ${esc(r.passos)}</p>` : ''}
       toast('Link salvo ✔ Agora é só publicar.'); rota();
     }));
   });
+  setTimeout(() => $$('[data-lote]').forEach((b) => b.addEventListener('click', async () => {
+    const [ent, st, ids] = b.dataset.lote.split('|');
+    const lista = ids.split(',');
+    if (!confirm(`Publicar ${lista.length} no app? Todas as mães vão ver.`)) return;
+    b.disabled = true;
+    const { error } = await sb.from(ent).update({ status: st }).in('id', lista).eq('status', 'pendente');
+    if (error) { b.disabled = false; return toast('Não deu: ' + error.message); }
+    toast('Tudo publicado! 💗'); rota();
+  })));
   setTimeout(() => $$('[data-acao]').forEach((b) => b.addEventListener('click', async () => {
     const [ent, id, st] = b.dataset.acao.split('|');
     const upd = { status: st }; if (ent === 'achadinhos' && st === 'publicado') upd.publicado_em = new Date().toISOString();
@@ -477,7 +486,7 @@ ${esc(r.passos)}</p>` : ''}
     ${norte}${chips}${bloco('🎁 Achadinhos', achados, 'achadinhos', 'publicado', 'descartado', 'Publicar no site')}
     ${bloco('📒 Indicações para o Guia', n.data || [], 'negocios', 'aprovado', 'arquivado', 'Aprovar')}
     ${bloco('💡 Ideias da Liga enviadas no app', im.data || [], 'ideias_maes', 'aprovada', 'arquivada', 'Publicar no app')}
-    ${bloco('🌳 Lugares kids indicados no app', lu.data || [], 'lugares', 'aprovado', 'arquivado', 'Publicar no app')}
+    ${bloco('🌳 Lugares kids indicados no app', lu.data || [], 'lugares', 'aprovado', 'arquivado', 'Publicar no app', true)}
     ${bloco('🎬 Ideias de vídeo', v.data || [], 'conteudos', 'aprovado', 'descartado', 'Aprovar ideia')}
   </div>`;
 }

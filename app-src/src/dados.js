@@ -11,7 +11,7 @@ export const CATEGORIAS = [
   ['Beleza e bem-estar', '💅'], ['Atividades infantis', '🧩'], ['Outros', '✨'],
 ];
 export const emojiCategoria = (c) => (CATEGORIAS.find(([n]) => n === c) || [, '✨'])[1];
-export const CIDADES = ['Atibaia', 'Bom Jesus dos Perdões', 'Nazaré Paulista', 'Piracaia', 'Bragança Paulista', 'Mairiporã', 'Outra'];
+export const CIDADES = ['Atibaia', 'Bom Jesus dos Perdões', 'Nazaré Paulista', 'Piracaia', 'Bragança Paulista', 'Mairiporã', 'Itatiba', 'Jarinu', 'Outra'];
 export const TIPOS_LUGAR = [['restaurante', 'Restaurantes', '🍝'], ['parque', 'Parques', '🌳'], ['espaco', 'Espaços kids', '🎠'], ['outro', 'Outros', '📍']];
 export const COMODIDADES = [
   ['brinquedoteca', 'Brinquedoteca', '🧸'], ['trocador', 'Trocador', '🚼'], ['cardapio_kids', 'Cardápio kids', '🍟'],

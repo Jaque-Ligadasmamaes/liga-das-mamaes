@@ -9,5 +9,5 @@ export const CATEGORIAS = [
 ];
 export const CIDADES = [
   'Atibaia', 'Bom Jesus dos Perdões', 'Nazaré Paulista', 'Piracaia',
-  'Bragança Paulista', 'Mairiporã', 'Outra'
+  'Bragança Paulista', 'Mairiporã', 'Itatiba', 'Jarinu', 'Outra'
 ];
