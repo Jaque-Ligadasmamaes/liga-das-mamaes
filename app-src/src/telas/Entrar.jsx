@@ -71,7 +71,7 @@ export default function Entrar() {
             <div className="google-oficial" ref={refBotao} aria-busy={estado === 'indo'} />
             {estado === 'indo' && <p className="peq">Entrando…</p>}
           </form>
-          <p className="peq">Ao entrar você aceita as regras da Liga: respeito, sem spam e sem vender fora do lugar certo.</p>
+          <p className="peq">Ao entrar você aceita as regras da Liga: respeito, sem spam e sem vender fora do lugar certo. <a href="../privacidade.html">Como cuidamos dos seus dados</a></p>
         </>
       ) : (
         <form onSubmit={confirmar}>
