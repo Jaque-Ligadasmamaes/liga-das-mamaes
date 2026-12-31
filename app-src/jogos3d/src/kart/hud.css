@@ -1,0 +1,204 @@
+/* Kart HUD, on top of the race HUD look (../drag/hud.css) and the drift steering buttons. No text but digits. */
+.kt-root {
+  --kt-n: 8;
+  --kt-gap: 5px;
+  --kt-item: clamp(96px, calc(27 * var(--vh)), 140px);
+  --kt-digit: clamp(64px, calc(19 * var(--vh)), 112px);
+}
+
+/* Lights: top centre, under the lap dots */
+.kt-lights { top: calc(var(--sat) + 62px); }
+
+/* Place: a big outlined digit top right, gold when first */
+.kt-place {
+  position: absolute;
+  top: calc(var(--sat) + 6px);
+  right: calc(var(--sar) + 14px);
+  width: calc(var(--kt-digit) * 1.1);
+  height: calc(var(--kt-digit) * 1.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28%;
+  background: radial-gradient(circle at 50% 30%, rgba(60, 66, 90, 0.85), rgba(10, 12, 20, 0.8));
+  border: 4px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.kt-digit {
+  font: italic 900 calc(var(--kt-digit) * 0.86) / 1 system-ui, sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 3px #141826;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+.kt-place[data-place='2'] { border-color: #d8dde8; }
+.kt-place[data-place='3'] { border-color: #e09a5a; }
+.kt-place.is-first {
+  border-color: #fff3b0;
+  background: radial-gradient(circle at 50% 30%, #fff3a8 0, #ffd21f 45%, #e08a00 100%);
+  box-shadow: 0 0 0 5px rgba(255, 210, 31, 0.35), 0 0 30px 8px rgba(255, 190, 40, 0.65);
+}
+.kt-place.is-first .kt-digit { color: #fff; -webkit-text-stroke-color: #7a3c00; }
+.kt-place.is-bump { animation: kt-bump 0.6s ease-out; }
+
+/* The heads in race order: a column between the home button and the left steering button, as many (--kt-n) as fit */
+.kt-stack {
+  --kt-low: 24px;
+  --kt-slot: clamp(28px, calc((100 * var(--vh) - var(--sat) - var(--sab) - 106px - var(--kt-low)) / var(--kt-n) - var(--kt-gap)), 50px);
+  position: absolute;
+  top: calc(var(--sat) + 106px);
+  left: calc(var(--sal) + 12px);
+  width: calc(var(--kt-slot) * 1.6);
+  height: calc(var(--kt-n) * (var(--kt-slot) + var(--kt-gap)));
+  pointer-events: none;
+}
+/* (the steering button is under it on touch screens) */
+.kt-touch .kt-stack { --kt-low: calc(var(--dr-steer) + var(--rc-pad) + 12px); }
+.kt-helmet {
+  position: absolute;
+  left: 0;
+  top: calc(var(--rank, 0) * (var(--kt-slot) + var(--kt-gap)));
+  width: calc(var(--kt-slot) * 1.25);
+  height: var(--kt-slot);
+  border-radius: calc(var(--kt-slot) / 2);
+  background: rgba(10, 12, 20, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+  transition: top 420ms cubic-bezier(0.3, 1.5, 0.5, 1), opacity 200ms;
+}
+.kt-helmet.is-out { opacity: 0; }
+.kt-helmet svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.kt-helmet .kt-face {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: calc(var(--kt-slot) * 1.35);
+  width: auto;
+  transform: translate(-50%, -54%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+}
+.kt-helmet.has-face, .kt-helmet.is-me.has-face { background: none; box-shadow: none; }
+.kt-helmet.is-me.has-face .kt-face {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px var(--hc, #ff3030));
+}
+.kt-helmet.is-me {
+  left: calc(var(--kt-slot) * 0.3);
+  z-index: 2;
+  background: rgba(10, 12, 20, 0.75);
+  box-shadow: inset 0 0 0 3px #fff, 0 0 14px 4px var(--hc, #ff3030);
+}
+
+/* Laps: chequered flag then a dot a lap, top centre */
+.kt-laps {
+  position: absolute;
+  top: calc(var(--sat) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 30px;
+  background: rgba(10, 12, 20, 0.6);
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+.kt-flag {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 13px 13px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+.kt-lap {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(10, 12, 20, 0.6);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+.kt-lap.is-now { box-shadow: inset 0 0 0 3px #ff8a3a, 0 0 10px 2px rgba(255, 138, 58, 0.7); animation: rc-pulse 0.8s ease-in-out infinite alternate; }
+.kt-lap.is-done { background: var(--rc-gold); box-shadow: 0 0 10px 2px rgba(255, 210, 31, 0.7); }
+
+/* The item button: bottom right; above the right steering button on touch screens */
+.kt-item {
+  right: calc(var(--sar) + var(--rc-pad) + 6px);
+  bottom: calc(var(--sab) + var(--rc-pad));
+  width: var(--kt-item);
+  height: var(--kt-item);
+  min-width: 96px;
+  min-height: 96px;
+  border-width: 5px;
+  border-color: #fff;
+  color: rgba(255, 255, 255, 0.5);
+  background: rgba(40, 44, 58, 0.75);
+}
+.kt-touch .kt-item { bottom: calc(var(--sab) + var(--rc-pad) + var(--dr-steer) + 12px); }
+.kt-item-pic { display: block; width: 70%; height: 70%; pointer-events: none; }
+.kt-item-pic svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)); }
+.kt-item.is-empty { border-color: var(--rc-edge); }
+.kt-item.is-rolling {
+  background: radial-gradient(circle at 50% 35%, #ffe0f0 0, #ff6fb5 50%, #c2187a 100%);
+  animation: rc-thump 0.1s linear infinite alternate;
+}
+.kt-item.is-ready {
+  background: radial-gradient(circle at 50% 35%, #fff6c4 0, #ffb21f 50%, #e05a00 100%);
+  box-shadow: 0 0 0 6px rgba(255, 178, 31, 0.4), 0 0 34px 10px rgba(255, 150, 40, 0.7);
+  animation: rc-pulse 0.6s ease-in-out infinite alternate;
+}
+/* touch landscape phones: the item button must not grow into the place badge */
+.kt-touch .kt-item { --kt-item: clamp(96px, calc(25 * var(--vh)), 128px); }
+
+/* Something is coming: what it is on a red pulsing disc low in the middle (or high, when it comes from ahead), the arrow the way it goes */
+.kt-warn {
+  --kt-warn: clamp(58px, calc(17 * var(--vh)), 104px);
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sab) + 8px);
+  width: var(--kt-warn);
+  height: var(--kt-warn);
+  margin-left: calc(var(--kt-warn) / -2 + var(--side, 0) * var(--kt-warn) * 0.9);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ff8a7a 0, #ff2a3a 55%, #b00618 100%);
+  border: 4px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 0 calc(12px + 30px * var(--near, 0)) calc(2px + 12px * var(--near, 0)) rgba(255, 40, 50, 0.75);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.12s, transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+  pointer-events: none;
+}
+.kt-warn.is-on { opacity: 1; transform: scale(calc(0.85 + 0.25 * var(--near, 0))); }
+.kt-warn.is-ahead { bottom: auto; top: calc(var(--sat) + 74px + var(--kt-warn) * 0.45); }
+.kt-warn-pic { position: absolute; inset: 11%; }
+.kt-warn-pic svg, .kt-warn-arrow svg { display: block; width: 100%; height: 100%; }
+.kt-warn-arrow { position: absolute; left: 20%; width: 60%; height: 60%; top: -58%; animation: kt-point 0.24s ease-in-out infinite alternate; }
+.kt-warn.is-ahead .kt-warn-arrow { top: auto; bottom: -58%; scale: 1 -1; }
+
+/* Speed lines round the edge of the picture while a boost pushes (no 3D cost) */
+.kt-speed {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  background: repeating-conic-gradient(from 3deg at 50% 46%, rgba(255, 255, 255, 0) 0 5.2deg, rgba(255, 255, 255, 0.75) 5.8deg 6.4deg, rgba(255, 255, 255, 0) 7deg 11deg);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 46%, transparent 52%, #000 95%);
+  mask-image: radial-gradient(ellipse at 50% 46%, transparent 52%, #000 95%);
+}
+.kt-speed.is-on { opacity: 0.6; transition-duration: 0.08s; animation: kt-rush 0.12s steps(2) infinite; }
+
+@keyframes kt-rush { to { transform: scale(1.05) rotate(3deg); } }
+@keyframes kt-point { to { translate: 0 -5px; } }
+@keyframes kt-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-helmet, .kt-warn { transition: none; }
+  .kt-warn-arrow { animation: none; }
+  .kt-speed { display: none; }
+  .kt-root .kt-item, .kt-root .kt-place { animation: none !important; }
+}

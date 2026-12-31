@@ -45,3 +45,11 @@ export function rodadaContar(rodada, anterior, rnd = Math.random) {
   const ini = Math.min(Math.max(1, n - Math.floor(rnd() * 3)), max - 2);
   return { n, opcoes: [ini, ini + 1, ini + 2] };
 }
+
+// Catálogo por idade: faixa '4-6' mostra tudo o que serve a alguma criança desse grupo; '' mostra tudo.
+export function jogosDaFaixa(lista, faixa) {
+  if (!faixa) return lista;
+  const [de, ate] = faixa.split('-').map(Number);
+  return lista.filter((j) => j.idades[0] <= ate && j.idades[1] >= de);
+}
+export const textoIdade = ([de, ate]) => (ate >= 12 ? `A partir de ${de} anos` : `De ${de} a ${ate} anos`);

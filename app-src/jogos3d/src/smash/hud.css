@@ -1,0 +1,122 @@
+/* Destruction HUD, on the race HUD look (../drag/hud.css) and the drift steering buttons. No text: digits only. */
+.sm-root {
+  --dr-steer: clamp(116px, calc(32 * var(--vh)), 176px);
+  --sm-nitro: clamp(88px, calc(24 * var(--vh)), 128px);
+  --sm-orange: #ff6a08;
+  --sm-blue: #0a55f5;
+}
+
+/* the drift HUD's steering buttons (its .dr-steer look and corners), never under 96 px here either */
+.sm-steer { min-width: 96px; min-height: 96px; }
+
+.sm-lights { top: calc(var(--sat) + 70px); }
+
+/* Destruction bar: top centre, orange filling towards three star markers, on a blue track */
+.sm-meter {
+  position: absolute;
+  top: calc(var(--sat) + 24px);
+  left: 50%;
+  width: min(calc(42 * var(--vw)), 460px);
+  height: 18px;
+  margin-left: calc(min(calc(42 * var(--vw)), 460px) / -2);
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: rgba(6, 30, 90, 0.62);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(40, 20, 0, 0.35);
+}
+.sm-meter-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffb347, var(--sm-orange));
+  box-shadow: 0 0 12px 2px rgba(255, 140, 40, 0.6);
+  transition: width 140ms linear;
+}
+.sm-mark {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  color: rgba(30, 36, 60, 0.92);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+  transition: color 120ms linear, transform 200ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.sm-mark:first-of-type { margin-left: -12px; }
+.sm-mark svg { display: block; width: 100%; height: 100%; stroke: rgba(255, 255, 255, 0.6); }
+.sm-mark.is-on { color: var(--rc-gold); transform: scale(1.2); filter: drop-shadow(0 0 10px rgba(255, 210, 31, 0.9)); }
+.sm-mark.is-on svg { stroke: #fff3b0; }
+
+/* Round dots under the bar */
+.sm-rounds {
+  position: absolute;
+  top: calc(var(--sat) + 52px);
+  left: 50%;
+  display: flex;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+.sm-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(10, 20, 50, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+}
+.sm-dot.is-now { background: #fff; box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.7); }
+.sm-dot.is-done { background: var(--sm-orange); border-color: #fff; }
+
+/* Pieces knocked: a block and its number, top right */
+.sm-count {
+  position: absolute;
+  top: calc(var(--sat) + 12px);
+  right: calc(var(--sar) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 0 14px 0 8px;
+  border-radius: 28px;
+  background: rgba(10, 12, 20, 0.55);
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  font: 800 30px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  transition: transform 120ms ease-out;
+  pointer-events: none;
+}
+.sm-count-icon { display: block; width: 40px; height: 40px; color: #ffb347; }
+.sm-count-icon svg { display: block; width: 100%; height: 100%; }
+.sm-count.is-bump { transform: scale(1.12); }
+
+/* NITRO: held, above the right steering button */
+.sm-nitro {
+  right: calc(var(--sar) + var(--rc-pad) + 6px);
+  bottom: calc(var(--sab) + var(--rc-pad) + max(var(--dr-steer), 96px) + 14px);
+  width: var(--sm-nitro);
+  height: var(--sm-nitro);
+  min-width: 88px;
+  min-height: 88px;
+  border: 5px solid #fff;
+  color: #fff;
+  background: radial-gradient(circle at 50% 32%, #ffc58f 0, var(--sm-orange) 50%, #b84300 100%);
+  box-shadow: 0 6px 0 #8a3200, 0 10px 18px rgba(0, 0, 0, 0.3);
+}
+.sm-nitro .rc-icon { width: 56%; height: 56%; }
+.sm-nitro.is-held, .sm-nitro.is-active { transform: scale(0.94); }
+.sm-nitro.is-active {
+  background: radial-gradient(circle at 50% 35%, #fff 0, #ffe45c 40%, #ff7a1a 100%);
+  color: #5a1b00;
+  box-shadow: 0 0 40px 14px rgba(255, 150, 40, 0.75);
+  animation: rc-thump 0.12s linear infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-nitro.is-active { animation: none; }
+  .sm-count { transition: none; }
+}

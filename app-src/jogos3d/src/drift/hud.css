@@ -1,0 +1,126 @@
+/* Drift HUD, on top of the race HUD look (../drag/hud.css). No text anywhere. */
+.dr-root { --dr-smoke: #e9f1ff; --dr-hot: #ff7a1a; --dr-steer: clamp(116px, calc(32 * var(--vh)), 176px); }
+
+/* Steering: one huge button under each thumb, held to steer */
+.dr-steer {
+  bottom: calc(var(--sab) + var(--rc-pad));
+  width: var(--dr-steer);
+  height: var(--dr-steer);
+  min-width: 96px;
+  min-height: 96px;
+  border-width: 5px;
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #fff;
+  background: radial-gradient(circle at 50% 35%, #8fd8ff 0, #2b8cff 48%, #1146b8 100%);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(43, 140, 255, 0.28);
+  transition: transform 60ms linear, box-shadow 60ms linear;
+}
+.dr-steer .rc-icon { width: 62%; height: 62%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.dr-left { left: calc(var(--sal) + var(--rc-pad)); }
+.dr-right { right: calc(var(--sar) + var(--rc-pad)); }
+.dr-steer.is-held,
+.dr-steer:active {
+  transform: scale(0.92);
+  background: radial-gradient(circle at 50% 35%, #fff6c4 0, #ffd21f 48%, #e08a00 100%);
+  color: #4a2a00;
+  border-color: #fff;
+  box-shadow: 0 0 0 8px rgba(255, 210, 31, 0.4), 0 0 40px 14px rgba(255, 190, 40, 0.65);
+}
+
+/* Lights sit under the meter */
+.dr-lights { top: calc(var(--sat) + 58px); }
+
+/* Drift meter: top centre, fills with smoke-white towards three star markers */
+.dr-meter {
+  position: absolute;
+  top: calc(var(--sat) + 22px);
+  left: 50%;
+  width: min(calc(44 * var(--vw)), 480px);
+  height: 18px;
+  margin-left: calc(min(calc(44 * var(--vw)), 480px) / -2);
+  border-radius: 9px;
+  background: rgba(10, 12, 20, 0.7);
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  box-sizing: border-box;
+}
+.dr-meter-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #6fd3ff, var(--dr-smoke) 60%, #fff);
+  box-shadow: 0 0 10px 2px rgba(180, 225, 255, 0.55);
+  transition: width 120ms linear;
+}
+.dr-meter.is-drifting .dr-meter-fill { box-shadow: 0 0 18px 6px rgba(255, 230, 140, 0.8); }
+.dr-mark {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  color: rgba(40, 44, 58, 0.95);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+  transition: color 120ms linear, transform 200ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.dr-mark:first-of-type { margin-left: -12px; }
+.dr-mark svg { display: block; width: 100%; height: 100%; stroke: rgba(255, 255, 255, 0.55); }
+.dr-mark.is-on { color: var(--rc-gold); transform: scale(1.2); filter: drop-shadow(0 0 10px rgba(255, 210, 31, 0.9)); }
+.dr-mark.is-on svg { stroke: #fff3b0; }
+
+/* Combo flame: right of the meter, grows with the combo */
+.dr-flame {
+  position: absolute;
+  top: calc(var(--sat) + 4px);
+  left: calc(50% + min(calc(22 * var(--vw)), 240px) + 26px);
+  width: 64px;
+  height: 64px;
+  color: var(--dr-hot);
+  transform: scale(var(--k, 0));
+  transform-origin: 50% 90%;
+  opacity: 0;
+  transition: transform 160ms ease-out, opacity 160ms linear;
+  filter: drop-shadow(0 0 10px rgba(255, 122, 26, 0.85));
+}
+.dr-flame .rc-icon { width: 100%; height: 100%; }
+.dr-flame.is-on { opacity: 1; animation: dr-flicker 0.18s ease-in-out infinite alternate; }
+.dr-flame.is-max { color: #ffe45c; filter: drop-shadow(0 0 16px rgba(255, 210, 31, 1)); }
+
+/* Lap ring: top right */
+.dr-ring {
+  position: absolute;
+  top: calc(var(--sat) + 10px);
+  right: calc(var(--sar) + 12px);
+  width: 68px;
+  height: 68px;
+}
+.dr-ring svg { display: block; width: 100%; height: 100%; fill: rgba(10, 12, 20, 0.6); }
+.dr-ring-track { stroke: rgba(255, 255, 255, 0.25); stroke-width: 7; }
+.dr-ring-fill { fill: none; stroke: #2dff72; stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 120ms linear; }
+.dr-ring-flag {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 3px;
+  background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 11px 11px;
+}
+
+/* Pipa cheers from under the lap ring while the car is sliding */
+.dr-pipa {
+  top: calc(var(--sat) + 88px);
+  right: calc(var(--sar) + 12px);
+  bottom: auto;
+  width: clamp(60px, calc(18 * var(--vh)), 92px);
+  height: clamp(60px, calc(18 * var(--vh)), 92px);
+}
+
+@keyframes dr-flicker { from { transform: scale(var(--k, 0)) rotate(-4deg); } to { transform: scale(calc(var(--k, 0) * 1.08)) rotate(4deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-root .dr-flame { animation: none !important; }
+}

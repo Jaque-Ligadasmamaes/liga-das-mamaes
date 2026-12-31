@@ -1,0 +1,8 @@
+/* Barlow e Baloo 2: SIL Open Font License 1.1. Ficam aqui para o jogo não chamar servidor de fora. */
+@font-face { font-family: Barlow; font-weight: 500 600; src: url(barlow-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 700 800; src: url(barlow-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 500 700; src: url(barlow-condensed-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 500 700; font-style: italic; src: url(barlow-condensed-latin-700-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; src: url(barlow-condensed-latin-800-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 600; src: url(baloo-2-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 700 800; src: url(baloo-2-latin-800-normal.woff2) format('woff2'); }
