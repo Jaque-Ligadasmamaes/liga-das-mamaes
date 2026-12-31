@@ -152,6 +152,21 @@ const ENT = {
     ],
     novo: { status: 'publicado', fonte: 'manual' },
   },
+  lugares: {
+    nome: 'Lugares kids (app)', icone: '🌳', titulo: (r) => r.nome, ordem: ['criado_em', false],
+    sub: (r) => [{ restaurante: 'Restaurante', parque: 'Parque', espaco: 'Espaço kids', outro: 'Outro' }[r.tipo], r.cidade, r.parceiro ? '★ parceiro' : '', r.status].filter(Boolean).join(' · '),
+    campos: [
+      ['nome', 'Nome', 'text', { req: true }],
+      ['tipo', 'Tipo', 'select', { op: [['restaurante', 'Restaurante'], ['parque', 'Parque'], ['espaco', 'Espaço kids'], ['outro', 'Outro']], req: true }],
+      ['cidade', 'Cidade', 'select', { op: op(CIDADES) }], ['endereco', 'Endereço', 'text'], ['descricao', 'Descrição', 'textarea'],
+      ['comodidades', 'O que tem lá (separe por vírgula)', 'lista', { ph: 'brinquedoteca, trocador, cardapio_kids, area_externa, cadeirao, acessivel, estacionamento, monitor' }],
+      ['whatsapp', 'WhatsApp', 'tel'], ['instagram', 'Instagram', 'text', { ph: '@perfil' }], ['foto_url', 'Foto', 'foto'],
+      ['parceiro', 'Parceiro da Liga (pago)', 'bool'],
+      ['status', 'Situação', 'select', { op: [['pendente', 'Aguardando aprovação'], ['aprovado', 'Publicado no app'], ['arquivado', 'Arquivado']] }],
+      ['sugerido_por', 'Indicado por', 'text'],
+    ],
+    novo: { status: 'aprovado', tipo: 'restaurante', comodidades: [] },
+  },
   episodios: {
     nome: 'Café com a Liga', icone: '☕', titulo: (r) => `#${r.numero ?? '?'} ${r.titulo}`, ordem: ['data', false],
     sub: (r) => [r.convidada, dataBR(r.data), r.publicado ? 'publicado' : 'rascunho'].filter(Boolean).join(' · '),
@@ -276,9 +291,9 @@ async function telaLogin() {
 async function contarPendencias() {
   const c = (t, col, v) => sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v);
   const em = sb.from('emails_liga').select('id', { count: 'exact', head: true }).in('status', ['novo', 'resumido']).not('acao', 'is', null);
-  const [n, a, v, l, e, w] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta')]);
-  const p = { negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
-  const total = p.negocios + p.achadinhos + p.conteudos;
+  const [n, a, v, l, e, w, lg] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente')]);
+  const p = { lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
+  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares;
   $('#badge').hidden = !total; $('#badge').textContent = total;
   return p;
 }
@@ -321,6 +336,7 @@ async function telaInicio() {
   })));
   const dia = m.por_dia || []; const maxd = Math.max(1, ...dia.map((d) => d.visitas));
   const pendTxt = [
+    pend.lugares && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🌳 ${pend.lugares} lugar(es) kids para aprovar</b></a>`,
     pend.negocios && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>📒 ${pend.negocios} indicação(ões) para aprovar</b></a>`,
     pend.achadinhos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎁 ${pend.achadinhos} achadinho(s) para aprovar</b></a>`,
     pend.conteudos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎬 ${pend.conteudos} ideia(s) de vídeo para aprovar</b></a>`,
@@ -350,10 +366,11 @@ async function telaInicio() {
 }
 
 async function telaAprovar() {
-  const [n, a, v] = await Promise.all([
+  const [n, a, v, lu] = await Promise.all([
     sb.from('negocios').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('achadinhos').select('*').eq('status', 'sugerido').order('criado_em'),
     sb.from('conteudos').select('*').eq('status', 'ideia').order('criado_em'),
+    sb.from('lugares').select('*').eq('status', 'pendente').order('criado_em'),
   ]);
   contarPendencias();
   // Achadinhos: filtro por loja (a busca diária traz até 20 de cada)
@@ -373,7 +390,7 @@ async function telaAprovar() {
   const bloco = (titulo, itens, ent, sim, nao, simTxt) => `<h2 class="titulo-sec">${titulo}</h2>` + (itens.length ? itens.map((r) => `
     <div class="item"><div class="linha">${r.imagem_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
       ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}
-      ${r.indicado_por ? `<p class="small muted">Indicado por ${esc(r.indicado_por)}${r.contato_indicacao ? ' · ' + esc(r.contato_indicacao) : ''}</p>` : ''}
+      ${r.sugerido_por ? `<p class="small muted">Indicado por ${esc(r.sugerido_por)}</p>` : ''}${r.indicado_por ? `<p class="small muted">Indicado por ${esc(r.indicado_por)}${r.contato_indicacao ? ' · ' + esc(r.contato_indicacao) : ''}</p>` : ''}
       ${ent === 'achadinhos' && (r.nota || r.vendas) ? `<p class="small muted">${r.nota ? '⭐ ' + esc(r.nota) : ''}${r.vendas ? ' · ' + esc(r.vendas) + ' vendidos' : ''}${r.preco_antigo ? ' · antes ' + esc(brl(r.preco_antigo)) : ''}</p>` : ''}
       ${r.link && ent === 'achadinhos' && !r.precisa_link ? `<a class="small" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">Abrir oferta ↗</a>` : ''}
       ${ent === 'achadinhos' ? linkBox(r) : ''}
@@ -430,12 +447,13 @@ async function telaAprovar() {
   return topo('Aprovar') + `<div class="pcorpo">
     ${norte}${chips}${bloco('🎁 Achadinhos', achados, 'achadinhos', 'publicado', 'descartado', 'Publicar no site')}
     ${bloco('📒 Indicações para o Guia', n.data || [], 'negocios', 'aprovado', 'arquivado', 'Aprovar')}
+    ${bloco('🌳 Lugares kids indicados no app', lu.data || [], 'lugares', 'aprovado', 'arquivado', 'Publicar no app')}
     ${bloco('🎬 Ideias de vídeo', v.data || [], 'conteudos', 'aprovado', 'descartado', 'Aprovar ideia')}
   </div>`;
 }
 
 function telaConteudo() {
-  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
+  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'lugares', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
     <a class="item" href="#/lista/${k}" style="text-decoration:none;color:inherit"><div class="linha"><h3>${ENT[k].icone} ${ENT[k].nome}</h3><span>›</span></div></a>`).join('')}
     <a class="item" href="../" target="_blank" style="text-decoration:none;color:inherit"><div class="linha"><h3>🌐 Ver o site</h3><span>↗</span></div></a>
   </div>`;
@@ -466,6 +484,7 @@ function inputCampo([k, rot, tipo, o = {}], v) {
   else if (tipo === 'select') h = `<select name="${k}" ${req}><option value="">—</option>${(o.opFn ? o.opFn() : o.op).map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(val) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
   else if (tipo === 'bool') return `<div class="campo"><label class="check"><input type="checkbox" name="${k}" ${val ? 'checked' : ''}> ${esc(rot)}</label></div>`;
   else if (tipo === 'foto') h = `<input type="hidden" name="${k}" value="${esc(val)}"><img class="miniatura" id="prev_${k}" src="${esc(safeUrl(val))}" alt="" ${val ? '' : 'hidden'} style="width:120px;height:120px;margin-bottom:8px"><input type="file" accept="image/*" data-foto="${k}"><div class="ajuda">Escolha uma foto do celular.</div>`;
+  else if (tipo === 'lista') h = `<input name="${k}" value="${esc(Array.isArray(val) ? val.join(', ') : val)}" placeholder="${esc(o.ph || '')}">`;
   else h = `<input name="${k}" type="${tipo === 'number' ? 'number" step="0.01' : tipo === 'tel' ? 'tel' : tipo}" value="${esc(tipo === 'date' ? String(val).slice(0, 10) : val)}" placeholder="${esc(o.ph || '')}" ${req}>`;
   return `<div class="campo"><label>${esc(rot)}${o.req ? ' *' : ''}</label>${h}</div>`;
 }
@@ -492,6 +511,7 @@ async function telaEditar(ent, id) {
       for (const [k, , tipo] of E.campos) {
         const el = f.elements[k];
         if (tipo === 'bool') dados[k] = el.checked;
+        else if (tipo === 'lista') dados[k] = el.value.split(',').map((x) => x.trim().toLowerCase().replace(/\s+/g, '_')).filter(Boolean);
         else if (tipo === 'number') dados[k] = el.value === '' ? null : Number(el.value);
         else dados[k] = el.value.trim() === '' ? null : el.value.trim();
       }

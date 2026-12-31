@@ -7,7 +7,7 @@ Site público da Liga das Mamães (Atibaia e região) e painel da equipe em `/pa
 
 ## Banco de dados
 
-Projeto Supabase `liga-das-mamaes` na organização "Liga das Mamães" (conta da Jaque). Para recriar o banco do zero, rode no SQL Editor, nesta ordem: `supabase/schema.sql`, `supabase/seed.sql`, `supabase/002_temas.sql`, `supabase/003_ideias.sql`, `supabase/004_agentes.sql`, `supabase/005_emails.sql`, `supabase/006_tarefas.sql`, `supabase/007_robo_ofertas.sql`, `supabase/008_resumo_grupos.sql` (a carga dos agentes, com as instruções, fica nos arquivos do projeto, fora do repositório público).
+Projeto Supabase `liga-das-mamaes` na organização "Liga das Mamães" (conta da Jaque). Para recriar o banco do zero, rode no SQL Editor, nesta ordem: `supabase/schema.sql`, `supabase/seed.sql`, `supabase/002_temas.sql`, `supabase/003_ideias.sql`, `supabase/004_agentes.sql`, `supabase/005_emails.sql`, `supabase/006_tarefas.sql`, `supabase/007_robo_ofertas.sql`, `supabase/008_resumo_grupos.sql` … `supabase/011_lugares.sql` (a carga dos agentes, com as instruções, fica nos arquivos do projeto, fora do repositório público).
 
 ## Robô de e-mails
 
@@ -20,3 +20,10 @@ Projeto Supabase `liga-das-mamaes` na organização "Liga das Mamães" (conta da
 - Segredo do GitHub: `ROBO_WHATS_CHAVE` (a chave aparece no painel em Grupos › Configurar o robô).
 - Parear: cadastre o número do chip no painel, depois em Actions › "Robô do WhatsApp" › Run workflow › `parear`, e digite o código de 8 letras no celular do chip.
 - Testes: `cd robo/whatsapp && npm ci && npm test`.
+
+## App da Liga (`/app`)
+
+App instalável (PWA) em https://jaque-ligadasmamaes.github.io/liga-das-mamaes/app/. O código fica em `app-src/` (React + Vite) e o build vai para `app/`, que é o que o GitHub Pages publica.
+
+- Mudou algo em `app-src/`? Rode `cd app-src && npm ci && npm test && npm run build` e commite a pasta `app/` junto.
+- Plano e decisões: `docs/superpowers/specs/2026-12-31-app-da-liga-design.md`.
