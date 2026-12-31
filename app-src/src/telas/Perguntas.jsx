@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { sb } from '../dados.js';
 import { Vazio } from '../comuns.jsx';
 import Portao from '../portao.jsx';
@@ -24,12 +25,14 @@ function Mural() {
   const [lista, setLista] = useState(null);
   const [filtro, setFiltro] = useState('');
   const [termo, setTermo] = useState('');
-  const [nova, setNova] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const pronta = params.get('nova') || '';
+  const [nova, setNova] = useState(!!pronta);
   const [aberta, setAberta] = useState(null);
   const carregar = useCallback(async () => { const { data } = await sb.rpc('listar_perguntas'); setLista(data || []); }, []);
   useEffect(() => { carregar(); }, [carregar]);
   const itens = useMemo(() => buscarFlex((lista || []).filter((p) => !filtro || p.tema === filtro), termo, ['texto']), [lista, filtro, termo]);
-  if (nova) return <NovaPergunta aoTerminar={() => { setNova(false); carregar(); }} />;
+  if (nova) return <NovaPergunta inicial={pronta} aoTerminar={() => { setNova(false); setParams({}, { replace: true }); carregar(); }} />;
   return (
     <div>
       <button className="botao" style={{ width: '100%', marginTop: 12 }} onClick={() => setNova(true)}>Fazer uma pergunta</button>
@@ -94,8 +97,8 @@ function Pergunta({ p, aberta, abrir, recarregar }) {
   );
 }
 
-function NovaPergunta({ aoTerminar }) {
-  const [d, setD] = useState({ texto: '', tema: 'geral', anonima: false });
+function NovaPergunta({ inicial = '', aoTerminar }) {
+  const [d, setD] = useState({ texto: inicial.slice(0, 600), tema: 'geral', anonima: false });
   const [erro, setErro] = useState('');
   async function enviar(e) {
     e.preventDefault();

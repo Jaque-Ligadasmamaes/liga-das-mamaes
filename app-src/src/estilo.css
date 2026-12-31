@@ -216,3 +216,24 @@ button.link { border: 0; background: none; padding: 0; color: var(--cinza); text
 .vem a:last-child:nth-child(odd) { grid-column: span 2; min-height: 0; }
 
 .google-oficial { min-height: 44px; margin: 18px 0 6px; display: flex; justify-content: center; }
+
+/* Assistente da Liga */
+.figura { flex: none; display: block; }
+.heroi .ajudante { position: absolute; right: 16px; top: 18px; z-index: 2; border-radius: 50%; }
+.heroi::before { display: none; }
+.busca button { border: 0; background: none; padding: 0; width: 44px; height: 44px; margin-right: -10px; display: grid; place-items: center; cursor: pointer; color: var(--petroleo); }
+.quem { display: flex; gap: 14px; align-items: center; margin: 4px 0 18px; }
+.quem h1 { font-size: 26px; margin: 0 0 4px; } .quem p { margin: 0; }
+.fala { background: var(--branco); border-radius: 4px 20px 20px 20px; padding: 12px 16px; width: fit-content; max-width: 88%; line-height: 1.45; box-shadow: var(--sombra); overflow-wrap: anywhere; }
+.fala.minha { background: var(--petroleo); color: var(--creme); border-radius: 20px 4px 20px 20px; margin-left: auto; box-shadow: none; }
+.troca { display: grid; gap: 12px; padding-top: 18px; scroll-margin-top: var(--topo-seguro); }
+.resposta-liga { display: grid; gap: 12px; min-width: 0; }
+.resposta-liga .bloco { margin: 0; text-decoration: none; }
+.resposta-liga .bloco p { margin: 4px 0 0; }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.acoes .botao { min-height: 44px; font-size: 15px; padding: 0 16px; }
+.conversa .chips { margin-top: 18px; }
+.escrever { position: sticky; bottom: calc(76px + var(--base-segura)); display: flex; gap: 8px; background: var(--branco); padding: 6px; border-radius: 18px; box-shadow: var(--sombra); margin-top: 12px; }
+.escrever input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 12px; font-size: 16px; min-height: 48px; }
+.escrever .botao { min-height: 48px; }
+.heroi::after { background: var(--petroleo-claro); }
