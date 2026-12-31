@@ -37,3 +37,22 @@ describe('sequência de cores', () => {
     expect(conferirToque([0, 2, 1], [0, 3])).toBe('errou');
   });
 });
+
+import { rodadaEscolha, rodadaContar } from './jogos.js';
+describe('jogos de tocar no certo', () => {
+  it('o alvo está entre as opções, sem repetir', () => {
+    const l = ['a', 'b', 'c', 'd', 'e']; let ant;
+    for (let i = 0; i < 200; i++) {
+      const r = rodadaEscolha(l, 4, ant);
+      expect(r.opcoes).toContain(r.alvo); expect(new Set(r.opcoes).size).toBe(4); expect(r.alvo).not.toBe(ant); ant = r.alvo;
+    }
+  });
+  it('contar fica no limite e sempre tem a resposta', () => {
+    let ant;
+    for (let i = 0; i < 400; i++) {
+      const rod = i % 8; const max = rod < 4 ? 5 : 10; const r = rodadaContar(rod, ant);
+      expect(r.opcoes).toContain(r.n); expect(r.n).not.toBe(ant);
+      expect(Math.min(...r.opcoes)).toBeGreaterThan(0); expect(Math.max(...r.opcoes)).toBeLessThanOrEqual(max); ant = r.n;
+    }
+  });
+});
