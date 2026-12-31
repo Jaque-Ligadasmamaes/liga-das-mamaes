@@ -50,7 +50,7 @@ export default function Assistente() {
   return (
     <div className="tela conversa">
       <Voltar para="/" />
-      <div className="quem"><Figura tamanho={64} /><div><h1>Assistente da Liga</h1><p className="peq">Assistente virtual. Procura nas indicações das mães.</p></div></div>
+      <div className="quem"><Figura /><div><h1>Assistente da Liga</h1><p className="peq">Assistente virtual. Procura nas indicações das mães.</p></div></div>
       <div className="fala">Oi! Me conta o que você precisa ou toque em um dos botões.</div>
       <div className="falas" aria-live="polite">
         {conversa.map((m, i) => (
