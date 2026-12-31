@@ -30,10 +30,10 @@ export function LinhaNegocio({ n, onClick }) {
 export const tipoLugar = (t) => TIPOS_LUGAR.find(([k]) => k === t) || TIPOS_LUGAR[3];
 export const comodidade = (c) => COMODIDADES.find(([k]) => k === c);
 
-export function CartaoLugar({ l, onClick }) {
+export function CartaoLugar({ l, onClick, maes }) {
   return (
     <button className="lugar" onClick={onClick}>
-      <span className="tipo" aria-hidden>{tipoLugar(l.tipo)[2]}</span>
+      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span className="tipo" aria-hidden>{tipoLugar(l.tipo)[2]}</span>{maes >= 2 && <span className="contador">{maes} mães da Liga aqui</span>}</span>
       <h3>{l.nome}{l.parceiro && <span className="selo ouro">parceiro</span>}</h3>
       <span className="peq">{[tipoLugar(l.tipo)[1].replace(/s$/, ''), l.cidade].filter(Boolean).join(', ')}</span>
       <div className="icones">{(l.comodidades || []).slice(0, 3).map((c) => comodidade(c) && <span key={c}>{comodidade(c)[2]} {comodidade(c)[1]}</span>)}</div>

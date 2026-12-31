@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest';
+import { embaralhar, cartasMemoria, jogarMemoria, memoriaCompleta, conferirToque } from './jogos.js';
+
+describe('memória', () => {
+  const cartas = cartasMemoria(['🐶', '🐱'], () => 0.5);
+  const inicio = { cartas, viradas: [], achadas: [], jogadas: 0 };
+  const par = (f) => cartas.filter((c) => c.f === f).map((c) => c.id);
+  it('tem cada figura duas vezes', () => {
+    expect(cartas.length).toBe(4);
+    expect(par('🐶').length).toBe(2);
+  });
+  it('acertar um par guarda as duas cartas', () => {
+    const [a, b] = par('🐶');
+    const e = jogarMemoria(jogarMemoria(inicio, a), b);
+    expect(e.achadas.sort()).toEqual([a, b].sort());
+    expect(e.viradas).toEqual([]);
+  });
+  it('errar deixa as duas viradas e não aceita terceira', () => {
+    const e = jogarMemoria(jogarMemoria(inicio, par('🐶')[0]), par('🐱')[0]);
+    expect(e.viradas.length).toBe(2);
+    expect(jogarMemoria(e, par('🐶')[1])).toBe(e);
+  });
+  it('completa quando acha tudo', () => {
+    let e = inicio;
+    for (const f of ['🐶', '🐱']) for (const id of par(f)) e = jogarMemoria(e, id);
+    expect(memoriaCompleta(e)).toBe(true);
+  });
+  it('embaralhar não perde itens', () => {
+    expect(embaralhar([1, 2, 3, 4]).sort()).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('sequência de cores', () => {
+  it('confere cada toque', () => {
+    expect(conferirToque([0, 2, 1], [0])).toBe('continua');
+    expect(conferirToque([0, 2, 1], [0, 2, 1])).toBe('completou');
+    expect(conferirToque([0, 2, 1], [0, 3])).toBe('errou');
+  });
+});

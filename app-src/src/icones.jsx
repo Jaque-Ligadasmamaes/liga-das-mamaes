@@ -6,3 +6,5 @@ export const Sacola = () => <svg {...base}><path d="M5 8h14l-1 12H6z" /><path d=
 export const Mais = () => <svg {...base}><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></svg>;
 export const Lupa = () => <svg {...base} width="22" height="22"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
 export const Seta = () => <svg {...base} width="20" height="20"><path d="M15 18l-6-6 6-6" /></svg>;
+export const Estrela = () => <svg {...base}><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z" /></svg>;
+export const Coracao = () => <svg {...base}><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z" /></svg>;

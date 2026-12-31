@@ -1,15 +1,34 @@
 import { listarEpisodios } from '../dados.js';
 import { safeUrl } from '../lib/texto.js';
 import { useLista } from '../comuns.jsx';
+import { Link } from 'react-router-dom';
+import { useSessao } from '../sessao.jsx';
+
+const NIVEL = { visitante: 'Visitante', membra: 'Membra', fundadora: 'Fundadora 💛', plus: 'Plus' };
 
 const ehIphone = () => /iphone|ipad/i.test(navigator.userAgent);
 const instalado = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 export default function Mais() {
   const eps = useLista(listarEpisodios);
+  const s = useSessao();
   return (
     <div className="tela">
       <h1>Mais da Liga</h1>
+      <div className="bloco" style={{ marginTop: 14 }}>
+        {s.usuario ? (<>
+          <h3>{s.membra?.nome || s.usuario.email}</h3>
+          <p className="sub" style={{ margin: '4px 0 10px' }}>{s.membra?.status === 'pendente' ? 'Pedido de entrada com a Jaque' : NIVEL[s.nivel] || 'Visitante'}{s.admin ? ' · equipe da Liga' : ''}</p>
+          <div className="botoes" style={{ margin: 0 }}>
+            {s.membra?.status !== 'aprovada' && <Link className="botao" to="/entrar">Usar convite</Link>}
+            <button className="botao linha-b" onClick={s.sair}>Sair</button>
+          </div>
+        </>) : (<>
+          <h3>Você está como visitante</h3>
+          <p className="sub" style={{ margin: '4px 0 10px' }}>Entre para usar o Bora junto, as Perguntas, o Cantinho Kids e a Minha Família.</p>
+          <Link className="botao" to="/entrar">Entrar na Liga</Link>
+        </>)}
+      </div>
       {!instalado() && (
         <div className="instalar">
           <span style={{ fontSize: 28 }} aria-hidden>📲</span>

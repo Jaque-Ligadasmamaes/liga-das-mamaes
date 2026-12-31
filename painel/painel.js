@@ -167,6 +167,17 @@ const ENT = {
     ],
     novo: { status: 'aprovado', tipo: 'restaurante', comodidades: [] },
   },
+  videos_kids: {
+    nome: 'Vídeos do Cantinho Kids (app)', icone: '🎬', titulo: (r) => r.titulo, ordem: ['ordem', true],
+    sub: (r) => [r.faixa === 'todas' ? 'todas as idades' : r.faixa + ' anos', r.ativo ? 'no app' : 'escondido'].join(' · '),
+    campos: [
+      ['titulo', 'Título', 'text', { req: true }],
+      ['youtube_id', 'Link ou código do vídeo no YouTube', 'text', { req: true, ph: 'Cole o link do YouTube' }],
+      ['faixa', 'Idade', 'select', { op: [['todas', 'Todas as idades'], ['0-2', '0 a 2 anos'], ['3-6', '3 a 6 anos']] }],
+      ['ordem', 'Ordem (menor aparece primeiro)', 'number'], ['ativo', 'Mostrar no app', 'bool'],
+    ],
+    novo: { faixa: 'todas', ativo: true, ordem: 0 },
+  },
   episodios: {
     nome: 'Café com a Liga', icone: '☕', titulo: (r) => `#${r.numero ?? '?'} ${r.titulo}`, ordem: ['data', false],
     sub: (r) => [r.convidada, dataBR(r.data), r.publicado ? 'publicado' : 'rascunho'].filter(Boolean).join(' · '),
@@ -453,7 +464,7 @@ async function telaAprovar() {
 }
 
 function telaConteudo() {
-  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'lugares', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
+  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'lugares', 'videos_kids', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
     <a class="item" href="#/lista/${k}" style="text-decoration:none;color:inherit"><div class="linha"><h3>${ENT[k].icone} ${ENT[k].nome}</h3><span>›</span></div></a>`).join('')}
     <a class="item" href="../" target="_blank" style="text-decoration:none;color:inherit"><div class="linha"><h3>🌐 Ver o site</h3><span>↗</span></div></a>
   </div>`;
@@ -515,6 +526,11 @@ async function telaEditar(ent, id) {
         else if (tipo === 'number') dados[k] = el.value === '' ? null : Number(el.value);
         else dados[k] = el.value.trim() === '' ? null : el.value.trim();
       }
+      if (ent === 'videos_kids' && dados.youtube_id) {
+        const m = String(dados.youtube_id).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) || String(dados.youtube_id).match(/^([A-Za-z0-9_-]{11})$/);
+        if (!m) return toast('Não reconheci o link do YouTube. Cole o link do vídeo.');
+        dados.youtube_id = m[1];
+      }
       if (ent === 'achadinhos' && dados.status === 'publicado' && !r.publicado_em) dados.publicado_em = new Date().toISOString();
       if (id === 'novo' && E.novo?.fonte) dados.fonte = E.novo.fonte;
       const q = id === 'novo' ? sb.from(ent).insert(dados) : sb.from(ent).update(dados).eq('id', id);
@@ -551,6 +567,7 @@ async function telaAjustes() {
     ['preco_parceira', 'Preço do plano Parceira (R$/mês)', 'number'],
     ['preco_destaque', 'Preço do plano Destaque (R$/mês)', 'number'],
     ['logo_url', 'Logo', 'foto'],
+    ['google_client_id', 'App: ID do cliente Google (login e Minha Família)', 'text'],
   ];
   setTimeout(() => {
     const f = $('#fAjustes');
@@ -755,6 +772,99 @@ async function telaAgente(slug) {
 }
 
 /* ---------- Roteador ---------- */
+
+/* ---------- App da Liga: membras, convites, seletor de níveis, moderação ---------- */
+const NIVEIS = [['visitante', 'Visitante'], ['membra', 'Membra'], ['fundadora', 'Fundadora'], ['plus', 'Plus']];
+const MODS = [['bora', '🙋‍♀️ Bora junto'], ['mapa', '🗺️ Mapa'], ['perguntas', '💬 Perguntas'], ['kids', '🎬 Cantinho Kids'], ['familia', '📅 Minha Família']];
+const URL_APP = 'https://jaque-ligadasmamaes.github.io/liga-das-mamaes/app/';
+
+async function telaApp() {
+  const [mb, cv, md, pq, rp] = await Promise.all([
+    sb.from('membras').select('*').order('criado_em', { ascending: false }),
+    sb.from('convites').select('*').order('criado_em', { ascending: false }),
+    sb.from('modulos_nivel').select('*'),
+    sb.from('perguntas').select('id,texto,anonima,status,criado_em').eq('status', 'oculta'),
+    sb.from('respostas').select('id,texto,status,criado_em').eq('status', 'oculta'),
+  ]);
+  if (mb.error) return topo('App') + `<div class="pcorpo"><div class="item"><h3>Falta preparar o banco</h3><p class="small">Rode no SQL Editor os arquivos <b>supabase/011_lugares.sql</b> e <b>supabase/012_app_membras.sql</b>. Depois volte aqui.</p></div></div>`;
+  const membras = mb.data || [], convites = cv.data || [], mods = md.data || [];
+  const liberado = (m, n) => mods.some((x) => x.modulo === m && x.nivel === n && x.liberado);
+  const pend = membras.filter((m) => m.status === 'pendente');
+  const nomeNivel = (n) => (NIVEIS.find(([k]) => k === n) || [, n])[1];
+  setTimeout(() => {
+    $$('[data-mod]').forEach((c) => c.addEventListener('change', async () => {
+      const [modulo, nivel] = c.dataset.mod.split('|');
+      const { error } = await sb.from('modulos_nivel').upsert({ modulo, nivel, liberado: c.checked });
+      toast(error ? 'Não salvou: ' + error.message : c.checked ? 'Liberado ✔' : 'Fechado ✔');
+    }));
+    $$('[data-membra]').forEach((b) => b.addEventListener('click', async () => {
+      const [id, acao] = b.dataset.membra.split('|');
+      const upd = acao === 'bloquear' ? { status: 'bloqueada' } : acao === 'desbloquear' ? { status: 'aprovada' } : { status: 'aprovada', nivel: acao };
+      const { error } = await sb.from('membras').update(upd).eq('user_id', id);
+      toast(error ? 'Não deu: ' + error.message : 'Feito 💗'); rota();
+    }));
+    $$('[data-nivel]').forEach((s) => s.addEventListener('change', async () => {
+      const { error } = await sb.from('membras').update({ nivel: s.value }).eq('user_id', s.dataset.nivel);
+      toast(error ? 'Não deu: ' + error.message : 'Nível trocado ✔');
+    }));
+    const fc = $('#fConvite');
+    if (fc) fc.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const codigo = fc.elements.codigo.value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (codigo.length < 4) return toast('O código precisa de pelo menos 4 letras ou números.');
+      const { error } = await sb.from('convites').insert({ codigo, nivel: fc.elements.nivel.value, usos_max: Number(fc.elements.usos.value) || 20, observacao: fc.elements.obs.value.trim() || null });
+      toast(error ? (error.code === '23505' ? 'Esse código já existe.' : 'Não deu: ' + error.message) : 'Convite criado ✔'); if (!error) rota();
+    });
+    $$('[data-convite]').forEach((b) => b.addEventListener('click', async () => {
+      const [cod, acao] = b.dataset.convite.split('|');
+      const link = `${URL_APP}#/entrar?c=${encodeURIComponent(cod)}`;
+      if (acao === 'copiar') return copiar(`Oi! Você foi convidada para o app da Liga das Mamães 💗 Entre por este link: ${link}`);
+      if (acao === 'whats') return window.open('https://wa.me/?text=' + encodeURIComponent(`Oi! Você foi convidada para o app da Liga das Mamães 💗 Entre por este link: ${link}`), '_blank');
+      const { error } = await sb.from('convites').update({ ativo: acao === 'ligar' }).eq('codigo', cod);
+      toast(error ? 'Não deu: ' + error.message : 'Feito ✔'); rota();
+    }));
+    $$('[data-mod-oculto]').forEach((b) => b.addEventListener('click', async () => {
+      const [tab, id, acao] = b.dataset.modOculto.split('|');
+      const { error } = acao === 'apagar' ? await sb.from(tab).delete().eq('id', id) : await sb.from(tab).update({ status: 'ativa' }).eq('id', id);
+      toast(error ? 'Não deu: ' + error.message : acao === 'apagar' ? 'Apagado' : 'Voltou para o app'); rota();
+    }));
+  });
+  const ocultos = [...(pq.data || []).map((x) => ['perguntas', x]), ...(rp.data || []).map((x) => ['respostas', x])];
+  return topo('App da Liga', `<a class="btn sec peq" href="${URL_APP}" target="_blank" rel="noopener">Abrir o app ↗</a>`) + `<div class="pcorpo">
+    <h2 class="titulo-sec">🙋‍♀️ Pedidos para entrar (${pend.length})</h2>
+    ${pend.length ? pend.map((m) => `<div class="item"><h3>${esc(m.nome)}</h3><div class="small muted">${esc(m.email || '')} · ${esc(dataBR(m.criado_em))}</div>
+      <p class="small">Confira se ela está na comunidade do WhatsApp antes de aprovar.</p>
+      <div class="acoes"><button class="btn verde peq" data-membra="${m.user_id}|membra">Aprovar como membra</button><button class="btn sec peq" data-membra="${m.user_id}|fundadora">Fundadora</button><button class="btn perigo peq" data-membra="${m.user_id}|bloquear">Recusar</button></div></div>`).join('') : '<p class="muted small">Nenhum pedido agora.</p>'}
+
+    <h2 class="titulo-sec">🎛️ O que cada nível vê</h2>
+    <div class="item"><table class="grade-niveis"><thead><tr><th></th>${NIVEIS.map(([k, n]) => `<th title="${n}">${{ visitante: 'Público', membra: 'Membra', fundadora: 'Fund.', plus: 'Plus' }[k]}</th>`).join('')}</tr></thead><tbody>
+      ${MODS.map(([m, nome]) => `<tr><td>${nome}</td>${NIVEIS.map(([n]) => `<td><input type="checkbox" aria-label="${esc(nome)} para ${esc(n)}" data-mod="${m}|${n}" ${liberado(m, n) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}
+    </tbody></table><p class="small muted">Público = quem não entrou. Fund. = fundadoras. Catálogo, Lugares e Achadinhos são sempre abertos. A equipe (você e o Cecells) vê tudo.</p></div>
+
+    <h2 class="titulo-sec">💌 Convites</h2>
+    <form id="fConvite" class="item"><h3>Criar convite</h3>
+      <div class="campo"><label>Código</label><input name="codigo" placeholder="Ex.: FUNDADORAS" maxlength="30" required></div>
+      <div class="campo"><label>Entra como</label><select name="nivel">${NIVEIS.slice(1).map(([k, n]) => `<option value="${k}" ${k === 'fundadora' ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="campo"><label>Quantas pessoas podem usar</label><input name="usos" type="number" value="20" min="1" max="500"></div>
+      <div class="campo"><label>Anotação (opcional)</label><input name="obs" placeholder="Ex.: encontro de janeiro"></div>
+      <button class="btn">Criar convite</button></form>
+    ${convites.map((c) => `<div class="item"><div class="linha"><div style="flex:1"><h3>${esc(c.codigo)}</h3><div class="small muted">${esc(nomeNivel(c.nivel))} · usado ${c.usos} de ${c.usos_max}${c.ativo ? '' : ' · desligado'}${c.observacao ? ' · ' + esc(c.observacao) : ''}</div></div></div>
+      <div class="acoes"><button class="btn verde peq" data-convite="${esc(c.codigo)}|whats">Mandar no WhatsApp</button><button class="btn sec peq" data-convite="${esc(c.codigo)}|copiar">Copiar link</button>${c.ativo ? `<button class="btn perigo peq" data-convite="${esc(c.codigo)}|desligar">Desligar</button>` : `<button class="btn sec peq" data-convite="${esc(c.codigo)}|ligar">Ligar</button>`}</div></div>`).join('')}
+
+    <h2 class="titulo-sec">👩 Mães no app (${membras.filter((m) => m.status === 'aprovada').length})</h2>
+    ${membras.filter((m) => m.status !== 'pendente').map((m) => `<div class="item"><div class="linha"><div style="flex:1"><h3>${esc(m.nome)}</h3><div class="small muted">${esc(m.email || '')}${m.status === 'bloqueada' ? ' · bloqueada' : ''}</div></div>
+      <select data-nivel="${m.user_id}" aria-label="Nível">${NIVEIS.slice(1).map(([k, n]) => `<option value="${k}" ${m.nivel === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="acoes">${m.status === 'bloqueada' ? `<button class="btn sec peq" data-membra="${m.user_id}|desbloquear">Desbloquear</button>` : `<button class="btn perigo peq" data-membra="${m.user_id}|bloquear">Bloquear</button>`}</div></div>`).join('') || '<p class="muted small">Ninguém ainda. Crie um convite e mande para as fundadoras.</p>'}
+
+    <h2 class="titulo-sec">🚩 Escondidos por denúncia (${ocultos.length})</h2>
+    ${ocultos.length ? ocultos.map(([tab, x]) => `<div class="item"><p>${esc(x.texto)}</p><div class="small muted">${tab === 'perguntas' ? 'Pergunta' : 'Resposta'} · ${esc(dataBR(x.criado_em))}</div>
+      <div class="acoes"><button class="btn sec peq" data-mod-oculto="${tab}|${x.id}|voltar">Está ok, mostrar de novo</button><button class="btn perigo peq" data-mod-oculto="${tab}|${x.id}|apagar">Apagar</button></div></div>`).join('') : '<p class="muted small">Nada escondido.</p>'}
+
+    <div class="item"><h3>🎬 Vídeos do Cantinho Kids</h3><p class="small">Escolha vídeos no YouTube e cole o link. Só esses aparecem para as crianças.</p><a class="btn sec peq" href="#/lista/videos_kids">Gerenciar vídeos</a></div>
+    <div class="item"><h3>🔑 Login com Google</h3><p class="small">ID do cliente Google usado pelo app (público). Cole em Ajustes › "App: ID do cliente Google".</p></div>
+  </div>`;
+}
+
 async function rota() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return telaLogin();
@@ -775,7 +885,7 @@ async function rota() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
   try {
     app.innerHTML = await ({
-      inicio: telaInicio, aprovar: telaAprovar, grupos: telaGrupos, equipe: () => (partes[1] ? telaAgente(partes[1]) : telaEquipe()), conteudo: telaConteudo, ajustes: telaAjustes,
+      inicio: telaInicio, aprovar: telaAprovar, app: telaApp, grupos: telaGrupos, equipe: () => (partes[1] ? telaAgente(partes[1]) : telaEquipe()), conteudo: telaConteudo, ajustes: telaAjustes,
       lista: () => telaLista(partes[1]), editar: () => telaEditar(partes[1], partes[2]),
     }[aba] || telaInicio)();
   } catch (e) { console.error(e); app.innerHTML = `<div class="pcorpo"><div class="vazio">Algo deu errado: ${esc(e.message)}</div></div>`; }

@@ -1,11 +1,32 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { listarLugares, sugerirLugar, registrarClique, TIPOS_LUGAR, COMODIDADES, CIDADES } from '../dados.js';
 import { waLink, instaUrl } from '../lib/texto.js';
 import { useLista, CartaoLugar, Vazio, AvisoOffline, tipoLugar, comodidade } from '../comuns.jsx';
 import { Voltar } from './Catalogo.jsx';
+import { sb } from '../dados.js';
+import { useSessao } from '../sessao.jsx';
+import { useMapa } from '../mapa.js';
 
-export function Lugares() {
+function CheckIn({ lugar }) {
+  const s = useSessao();
+  const { contagens, atualizar } = useMapa();
+  const [aqui, setAqui] = useState(null);
+  useEffect(() => { if (s.usuario) sb.from('checkins').select('lugar_id,criado_em').maybeSingle().then(({ data }) => setAqui(data && Date.now() - new Date(data.criado_em) < 3 * 36e5 ? data.lugar_id : null)); }, [s.usuario]);
+  if (!s.pode('mapa')) return null;
+  const n = contagens[lugar.id] || 0;
+  async function entrar() { const { error } = await sb.rpc('fazer_checkin', { p_lugar: lugar.id }); if (!error) { setAqui(lugar.id); atualizar(); } }
+  async function sair() { await sb.from('checkins').delete().neq('id', 0); setAqui(null); atualizar(); }
+  return (
+    <div className="checkin">
+      <h3>{n >= 2 ? `${n} mães da Liga aqui agora` : 'Mapa da Liga'}</h3>
+      <p>{aqui === lugar.id ? 'Você está marcada aqui, sem nome. Sai sozinho em 3 horas.' : 'Chegou? Marque que tem uma mãe da Liga aqui. Ninguém vê seu nome, e só aparece quando tiver 2 ou mais.'}</p>
+      {aqui === lugar.id ? <button className="botao claro" onClick={sair}>Já fui embora</button> : <button className="botao claro" onClick={entrar}>Estou aqui agora</button>}
+    </div>
+  );
+}
+
+export function ListaLugares({ contagens = {} }) {
   const lug = useLista(listarLugares);
   const [tipo, setTipo] = useState('');
   const [tem, setTem] = useState([]);
@@ -13,11 +34,9 @@ export function Lugares() {
   const itens = useMemo(() => lug.itens.filter((l) => (!tipo || l.tipo === tipo) && tem.every((c) => (l.comodidades || []).includes(c))), [lug.itens, tipo, tem]);
   const alterna = (c) => setTem(tem.includes(c) ? tem.filter((x) => x !== c) : [...tem, c]);
   return (
-    <div className="tela">
-      <h1>Lugares kids</h1>
-      <p className="sub">Onde as mães da Liga levam as crianças, com o que cada lugar tem.</p>
+    <div>
       <AvisoOffline ativo={lug.offline} />
-      <div className="chips" role="group" aria-label="Tipo de lugar" style={{ marginTop: 12 }}>
+      <div className="chips" role="group" aria-label="Tipo de lugar">
         <button className="chip" aria-pressed={!tipo} onClick={() => setTipo('')}>Todos</button>
         {TIPOS_LUGAR.map(([k, n, e]) => <button key={k} className="chip" aria-pressed={tipo === k} onClick={() => setTipo(tipo === k ? '' : k)}>{e} {n}</button>)}
       </div>
@@ -26,7 +45,7 @@ export function Lugares() {
       </div>
       <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
         {lug.carregando ? <p className="sub">Carregando…</p>
-          : itens.length ? itens.map((l) => <CartaoLugar key={l.id} l={l} onClick={() => navegar('/lugares/' + l.id)} />)
+          : itens.length ? [...itens].sort((a, b) => (contagens[b.id] || 0) - (contagens[a.id] || 0)).map((l) => <CartaoLugar key={l.id} l={l} maes={contagens[l.id]} onClick={() => navegar('/lugares/' + l.id)} />)
           : <Vazio emoji="🌳" titulo={lug.itens.length ? 'Nenhum lugar com tudo isso' : 'O guia está começando'}>{lug.itens.length ? 'Tire algum filtro para ver mais opções.' : 'Indique o primeiro lugar que você gosta de ir com as crianças.'}</Vazio>}
       </div>
       <div className="botoes"><Link className="botao" to="/lugares/sugerir">Indicar um lugar</Link></div>
@@ -39,12 +58,12 @@ export function Lugar() {
   const { id } = useParams();
   const lug = useLista(listarLugares);
   const l = lug.itens.find((x) => x.id === id);
-  if (lug.carregando) return <div className="tela"><Voltar para="/lugares" /><p className="sub">Carregando…</p></div>;
-  if (!l) return <div className="tela"><Voltar para="/lugares" /><Vazio emoji="🤔" titulo="Não achei esse lugar">Ele pode ter saído do guia.</Vazio></div>;
+  if (lug.carregando) return <div className="tela"><Voltar para="/role" /><p className="sub">Carregando…</p></div>;
+  if (!l) return <div className="tela"><Voltar para="/role" /><Vazio emoji="🤔" titulo="Não achei esse lugar">Ele pode ter saído do guia.</Vazio></div>;
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.nome, l.endereco, l.cidade].filter(Boolean).join(', '))}`;
   return (
     <div className="tela">
-      <Voltar para="/lugares" />
+      <Voltar para="/role" />
       <div className="perfil-topo">
         <div className="avatar">{tipoLugar(l.tipo)[2]}</div>
         <div><h1>{l.nome}</h1><p className="sub" style={{ margin: '4px 0 0' }}>{[tipoLugar(l.tipo)[1].replace(/s$/, ''), l.cidade].filter(Boolean).join(', ')}</p></div>
@@ -57,6 +76,7 @@ export function Lugar() {
         {l.instagram && <a className="botao linha-b" href={instaUrl(l.instagram)} target="_blank" rel="noopener">Instagram</a>}
       </div>
       {l.endereco && <p className="peq">{l.endereco}</p>}
+      <CheckIn lugar={l} />
     </div>
   );
 }
@@ -80,7 +100,7 @@ export function SugerirLugar() {
   );
   return (
     <div className="tela">
-      <Voltar para="/lugares" />
+      <Voltar para="/role" />
       <h1>Indicar um lugar</h1>
       <p className="sub">Restaurante, parque ou espaço bom para ir com criança.</p>
       <form onSubmit={enviar} noValidate>

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 // Chaves públicas (as mesmas do site). A segurança vem das regras do banco (RLS).
 export const SUPABASE_URL = 'https://hrgvtdfsqtjlfzhsdcnk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WK084yz0hOSX7uVE79YNHw_GcPJiBRR';
-export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true } });
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, flowType: 'pkce', detectSessionInUrl: true } });
 
 export const CATEGORIAS = [
   ['Escolas e berçários', '🎒'], ['Saúde', '🩺'], ['Convênios', '🛡️'], ['Festas e buffets', '🎈'],

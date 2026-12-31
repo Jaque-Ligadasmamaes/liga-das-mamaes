@@ -5,19 +5,22 @@ import { buscarFlex } from '../lib/texto.js';
 import { useLista, LinhaNegocio, CartaoLugar, Vazio, AvisoOffline } from '../comuns.jsx';
 import { Lupa } from '../icones.jsx';
 import { CartaoOferta } from './Achadinhos.jsx';
+import { useSessao } from '../sessao.jsx';
 
 const ATALHOS = ['Pediatra', 'Festa infantil', 'Escola', 'Bolo', 'Fotógrafa'];
-const VEM = [
-  ['🙋‍♀️', 'Bora junto?', 'Marque um passeio e chame outras mães.'],
-  ['🗺️', 'Mapa da Liga', 'Veja onde tem mãe da Liga agora, sem nomes.'],
-  ['💬', 'Perguntas', 'Pergunte com seu nome ou anônima.'],
-  ['🎬', 'Cantinho Kids', 'Vídeos escolhidos e joguinhos para as crianças.'],
-  ['📅', 'Minha Família', 'Consultas, remédios e documentos no seu Google.'],
+const ATALHOS_APP = [
+  ['/role?aba=bora', '🙋‍♀️', 'Bora junto?', 'Marque um passeio e chame outras mães.'],
+  ['/perguntas', '💬', 'Perguntas', 'Pergunte com seu nome ou anônima.'],
+  ['/kids', '🎬', 'Cantinho Kids', 'Vídeos escolhidos e joguinhos.'],
+  ['/familia', '📅', 'Minha Família', 'Consultas, remédios e documentos.'],
+  ['/achadinhos', '🎁', 'Achadinhos', 'Ofertas e cupons da semana.'],
+  ['/mais', '☕', 'Café com a Liga', 'Histórias das mães da Liga.'],
 ];
 
 export default function Inicio() {
   const [termo, setTermo] = useState('');
   const navegar = useNavigate();
+  const sessao = useSessao();
   const neg = useLista(listarNegocios);
   const lug = useLista(listarLugares);
   const ach = useLista(listarAchadinhos);
@@ -26,7 +29,8 @@ export default function Inicio() {
 
   return (
     <div className="tela">
-      <div className="marca"><img src="icone-192.png" alt="" />Liga das Mamães</div>
+      <div className="marca"><img src="icone-192.png" alt="" />Liga das Mamães
+        <Link className="conta" to={sessao?.usuario ? '/mais' : '/entrar'}>{sessao?.membra ? `Oi, ${sessao.membra.nome.split(' ')[0]}` : 'Entrar'}</Link></div>
       <AvisoOffline ativo={neg.offline} />
       <section className="heroi">
         <h1>Precisa de quê?</h1>
@@ -56,8 +60,8 @@ export default function Inicio() {
             <p className="peq" style={{ marginTop: 6 }}>Links de afiliada: a Liga ganha uma comissão e você não paga nada a mais.</p>
           </>)}
 
-          <h2>Chegando no app</h2>
-          <div className="vem">{VEM.map(([e, t, d]) => <div key={t}><span className="e" aria-hidden>{e}</span><b>{t}</b><span>{d}</span></div>)}</div>
+          <h2>Na Liga</h2>
+          <div className="vem">{ATALHOS_APP.map(([to, e, t, d]) => <Link key={t} to={to}><span className="e" aria-hidden>{e}</span><b>{t}</b><span>{d}</span></Link>)}</div>
 
           <section className="convite">
             <h2>Você tem um negócio?</h2>

@@ -1,0 +1,72 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { sb } from '../dados.js';
+import { useSessao, guardarConvite, conviteGuardado } from '../sessao.jsx';
+import { Voltar } from './Catalogo.jsx';
+
+const NOMES_NIVEL = { membra: 'membra', fundadora: 'fundadora', plus: 'Plus' };
+
+export default function Entrar() {
+  const s = useSessao();
+  const [busca] = useSearchParams();
+  const [codigo, setCodigo] = useState(busca.get('c') || conviteGuardado());
+  const [nome, setNome] = useState('');
+  const [estado, setEstado] = useState('');
+  const [erro, setErro] = useState('');
+
+  useEffect(() => { if (busca.get('c')) guardarConvite(busca.get('c')); }, [busca]);
+  useEffect(() => { if (s.usuario && !nome) setNome(s.membra?.nome || s.usuario.user_metadata?.full_name || ''); }, [s.usuario, s.membra]);
+
+  async function google() { guardarConvite(codigo.trim()); setEstado('indo'); const { error } = await s.entrarGoogle(); if (error) { setEstado(''); setErro('Não deu para abrir o Google. Tente de novo.'); } }
+
+  async function confirmar(e) {
+    e.preventDefault();
+    if (nome.trim().length < 2) return setErro('Escreva seu nome.');
+    setErro(''); setEstado('enviando');
+    const { data, error } = await sb.rpc('entrar_na_liga', { p_nome: nome.trim(), p_codigo: codigo.trim() || null });
+    if (error) { setEstado(''); return setErro(/convite/i.test(error.message) ? 'Esse código não funcionou. Confira com a Jaque.' : 'Não deu para salvar. Tente de novo.'); }
+    guardarConvite('');
+    await s.recarregar();
+    setEstado(data?.status === 'aprovada' ? 'aprovada' : 'pendente');
+  }
+
+  if (estado === 'aprovada' || (s.membra?.status === 'aprovada' && estado !== 'enviando' && !codigo)) return (
+    <div className="tela"><div className="ok"><div className="e">🎉</div><h1>Bem-vinda à Liga!</h1>
+      <p className="sub">Você entrou como {NOMES_NIVEL[s.membra?.nivel] || 'membra'}. Tudo que é das mães da Liga já está liberado para você.</p>
+      <div className="botoes"><Link className="botao" to="/role">Ver os rolês</Link><Link className="botao linha-b" to="/">Início</Link></div></div></div>
+  );
+  if (estado === 'pendente') return (
+    <div className="tela"><div className="ok"><div className="e">💌</div><h1>Pedido enviado</h1>
+      <p className="sub">A Jaque confere se você está na comunidade e libera seu acesso. Enquanto isso, a vitrine é toda sua.</p>
+      <div className="botoes"><Link className="botao" to="/">Voltar ao início</Link></div></div></div>
+  );
+
+  return (
+    <div className="tela">
+      <Voltar para="/" />
+      <h1>Entrar na Liga</h1>
+      {!s.usuario ? (
+        <>
+          <p className="sub">Use sua conta Google. A gente só vê seu nome e e-mail.</p>
+          <form onSubmit={(e) => { e.preventDefault(); google(); }}>
+            <label htmlFor="e-cod">Código de convite (se tiver)</label>
+            <input id="e-cod" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoCapitalize="characters" placeholder="Ex.: LIGA20" maxLength={30} />
+            {erro && <div className="erro">{erro}</div>}
+            <div className="botoes"><button className="botao google" disabled={estado === 'indo'}><span className="g" aria-hidden>G</span>Entrar com Google</button></div>
+          </form>
+          <p className="peq">Ao entrar você aceita as regras da Liga: respeito, sem spam e sem vender fora do lugar certo.</p>
+        </>
+      ) : (
+        <form onSubmit={confirmar}>
+          <p className="sub">Conectada como {s.usuario.email}.</p>
+          <label htmlFor="e-nome">Como você quer ser chamada</label>
+          <input id="e-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} autoComplete="name" />
+          <label htmlFor="e-cod2">Código de convite (se tiver)</label>
+          <input id="e-cod2" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoCapitalize="characters" placeholder="Sem código, a Jaque aprova seu pedido" maxLength={30} />
+          {erro && <div className="erro">{erro}</div>}
+          <div className="botoes"><button className="botao" disabled={estado === 'enviando'}>{estado === 'enviando' ? 'Salvando…' : codigo.trim() ? 'Entrar com convite' : 'Pedir para entrar'}</button></div>
+        </form>
+      )}
+    </div>
+  );
+}
