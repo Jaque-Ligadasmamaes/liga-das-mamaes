@@ -12,6 +12,7 @@ import Familia from './telas/Familia.jsx';
 import Entrar from './telas/Entrar.jsx';
 import Mais from './telas/Mais.jsx';
 import Ideias from './telas/Ideias.jsx';
+import Assistente from './telas/Assistente.jsx';
 import { registrarVisita } from './dados.js';
 import { SessaoProvider } from './sessao.jsx';
 
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/mais" element={<Mais />} />
           <Route path="/ideias" element={<Ideias />} />
+          <Route path="/assistente" element={<Assistente />} />
           <Route path="*" element={<Inicio />} />
         </Routes>
       </main>

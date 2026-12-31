@@ -41,6 +41,8 @@ export const listarLugares = () => lista('lugares',
   sb.from('lugares').select('id,nome,tipo,cidade,endereco,descricao,comodidades,instagram,whatsapp,foto_url,parceiro').eq('status', 'aprovado').order('nome'));
 export const listarAchadinhos = () => lista('achadinhos',
   sb.from('achadinhos').select('id,titulo,descricao,loja,preco,preco_antigo,cupom,link,imagem_url,categoria,publicado_em').eq('status', 'publicado').order('publicado_em', { ascending: false }).limit(40));
+export const listarEventos = () => lista('eventos',
+  sb.from('eventos').select('id,titulo,tipo,data,hora,local').eq('publicado', true).order('data'));
 export const listarEpisodios = () => lista('episodios',
   sb.from('episodios').select('id,numero,titulo,convidada,negocio_id,resumo,link,capa_url,data').eq('publicado', true).order('data', { ascending: false }));
 

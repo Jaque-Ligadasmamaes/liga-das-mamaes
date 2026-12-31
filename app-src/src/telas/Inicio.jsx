@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listarNegocios, listarLugares, listarAchadinhos } from '../dados.js';
-import { buscarFlex } from '../lib/texto.js';
-import { useLista, LinhaNegocio, CartaoLugar, Vazio, AvisoOffline } from '../comuns.jsx';
+import { useLista, CartaoLugar, Vazio, AvisoOffline } from '../comuns.jsx';
 import { Lupa } from '../icones.jsx';
 import { CartaoOferta } from './Achadinhos.jsx';
+import Figura from '../figura.jsx';
 import { useSessao } from '../sessao.jsx';
 
-const ATALHOS = ['Pediatra', 'Festa infantil', 'Escola', 'Bolo', 'Fotógrafa'];
+const ATALHOS = [['Pediatra', 'Indicação de pediatra'], ['Lugar para ir hoje', 'Lugar para ir hoje'], ['Festa infantil', 'Festa infantil'], ['Bolo', 'Quem faz bolo?'], ['Ideia de lanche', 'Ideia de lanche']];
 const ATALHOS_APP = [
   ['/role?aba=bora', '🙋‍♀️', 'Bora junto?', 'Marque um passeio e chame outras mães.'],
   ['/perguntas', '💬', 'Perguntas', 'Pergunte com seu nome ou anônima.'],
@@ -25,8 +25,7 @@ export default function Inicio() {
   const neg = useLista(listarNegocios);
   const lug = useLista(listarLugares);
   const ach = useLista(listarAchadinhos);
-  const negs = useMemo(() => (termo.trim() ? buscarFlex(neg.itens, termo, ['nome', 'categoria', 'descricao', 'cidade']) : []), [termo, neg.itens]);
-  const lugs = useMemo(() => (termo.trim() ? buscarFlex(lug.itens, termo, ['nome', 'tipo', 'descricao', 'cidade', 'comodidades']) : []), [termo, lug.itens]);
+  const pedir = (t) => navegar('/assistente' + (t.trim() ? '?q=' + encodeURIComponent(t.trim()) : ''));
 
   return (
     <div className="tela">
@@ -34,22 +33,15 @@ export default function Inicio() {
         <Link className="conta" to={sessao?.usuario ? '/mais' : '/entrar'}>{sessao?.membra ? `Oi, ${sessao.membra.nome.split(' ')[0]}` : 'Entrar'}</Link></div>
       <AvisoOffline ativo={neg.offline} />
       <section className="heroi">
-        <h1>Precisa de quê?</h1>
-        <label className="busca">
-          <Lupa />
-          <input type="search" enterKeyHint="search" placeholder="Pediatra, bolo, festa, escola…" value={termo} onChange={(e) => setTermo(e.target.value)} aria-label="Buscar na Liga" />
-        </label>
-        <div className="atalhos">{ATALHOS.map((a) => <button key={a} onClick={() => setTermo(a)}>{a}</button>)}</div>
+        <Link className="ajudante" to="/assistente" aria-label="Conversar com a assistente da Liga"><Figura tamanho={84} /></Link>
+        <h1>Oi, precisa de quê?</h1>
+        <form className="busca" onSubmit={(e) => { e.preventDefault(); pedir(termo); }}>
+          <input type="search" enterKeyHint="send" placeholder="Pediatra, bolo, passeio…" value={termo} onChange={(e) => setTermo(e.target.value)} aria-label="Pedir ajuda à assistente da Liga" />
+          <button aria-label="Procurar"><Lupa /></button>
+        </form>
+        <div className="atalhos">{ATALHOS.map(([r, t]) => <button key={r} onClick={() => pedir(t)}>{r}</button>)}</div>
       </section>
 
-      {termo.trim() ? (
-        <>
-          <h2>Mães e negócios</h2>
-          {negs.length ? <div className="lista">{negs.slice(0, 12).map((n) => <LinhaNegocio key={n.id} n={n} onClick={() => navegar('/maes/' + n.id)} />)}</div>
-            : <Vazio emoji="🔎" titulo="Ninguém com esse nome ainda">Pergunte no grupo da Liga e, quando achar, cadastre aqui para a próxima mãe.</Vazio>}
-          {lugs.length > 0 && (<><h2>Lugares</h2><div className="carrossel">{lugs.map((l) => <CartaoLugar key={l.id} l={l} onClick={() => navegar('/lugares/' + l.id)} />)}</div></>)}
-        </>
-      ) : (
         <>
           <h2>Para ir com as crianças</h2>
           {lug.itens.length ? <div className="carrossel">{lug.itens.slice(0, 10).map((l) => <CartaoLugar key={l.id} l={l} onClick={() => navegar('/lugares/' + l.id)} />)}</div>
@@ -70,7 +62,6 @@ export default function Inicio() {
             <Link className="botao claro" to="/maes/cadastrar">Cadastrar meu negócio</Link>
           </section>
         </>
-      )}
     </div>
   );
 }
