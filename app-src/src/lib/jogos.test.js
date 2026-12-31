@@ -56,3 +56,19 @@ describe('jogos de tocar no certo', () => {
     }
   });
 });
+
+import { jogosDaFaixa, textoIdade } from './jogos.js';
+describe('catálogo por idade', () => {
+  const l = [{ id: 'bebe', idades: [2, 3] }, { id: 'kart', idades: [4, 12] }, { id: 'pintar', idades: [2, 12] }, { id: 'contar', idades: [4, 7] }];
+  const ids = (f) => jogosDaFaixa(l, f).map((j) => j.id);
+  it('mostra só o que serve para a idade', () => {
+    expect(ids('')).toHaveLength(4);
+    expect(ids('2-3')).toEqual(['bebe', 'pintar']);
+    expect(ids('4-6')).toEqual(['kart', 'pintar', 'contar']);
+    expect(ids('7-12')).toEqual(['kart', 'pintar', 'contar']);
+  });
+  it('escreve a idade em português simples', () => {
+    expect(textoIdade([4, 12])).toBe('A partir de 4 anos');
+    expect(textoIdade([2, 3])).toBe('De 2 a 3 anos');
+  });
+});

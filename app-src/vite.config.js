@@ -28,8 +28,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png}', 'assets/inter-latin-wght-*.woff2'],
+        // Os jogos grandes não baixam junto com o app: entram no aparelho quando a criança abre a primeira vez.
+        globIgnores: ['jogos/**'],
         navigateFallback: '/liga-das-mamaes/app/index.html',
+        navigateFallbackDenylist: [/\/app\/jogos\//],
         runtimeCaching: [
+          { urlPattern: /\/app\/jogos\/corridas\/assets\//, handler: 'CacheFirst', options: { cacheName: 'jogos-grandes', expiration: { maxEntries: 12 } } },
+          { urlPattern: /\/app\/jogos\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'jogos', expiration: { maxEntries: 80 } } },
           { urlPattern: /\/rest\/v1\//, handler: 'NetworkFirst', options: { cacheName: 'dados', networkTimeoutSeconds: 6, expiration: { maxEntries: 60, maxAgeSeconds: 7 * 86400 } } },
           { urlPattern: /\/storage\/v1\/object\/public\//, handler: 'CacheFirst', options: { cacheName: 'fotos', expiration: { maxEntries: 200, maxAgeSeconds: 30 * 86400 } } },
         ],

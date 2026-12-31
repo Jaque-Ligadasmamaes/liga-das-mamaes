@@ -1,35 +1,53 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cartasMemoria, jogarMemoria, memoriaCompleta, conferirToque, embaralhar, rodadaEscolha, rodadaContar } from './lib/jogos.js';
+import { jogosDaFaixa, textoIdade, cartasMemoria, jogarMemoria, memoriaCompleta, conferirToque, embaralhar, rodadaEscolha, rodadaContar } from './lib/jogos.js';
 
-/* Joguinhos do Cantinho Kids. Funcionam sem internet e não guardam nada da criança. */
-const JOGOS = [
-  { id: 'pintar', nome: 'Pintar', dica: 'Desenhe com o dedo', e: '🎨', cor: '#FDE3DF', idade: 'pequenos', J: Pintar },
-  { id: 'bolhas', nome: 'Estoura bolhas', dica: 'Toque antes que subam', e: '🫧', cor: '#DCEFF5', idade: 'pequenos', J: Bolhas },
-  { id: 'musica', nome: 'Musiquinha', dica: 'Toque o xilofone', e: '🎵', cor: '#FCEBC4', idade: 'pequenos', J: Musica },
-  { id: 'cade', nome: 'Cadê o bicho?', dica: 'Ouça e ache o bichinho', e: '🐮', cor: '#E4F4E5', idade: 'pequenos', J: Cade },
-  { id: 'sombra', nome: 'De quem é a sombra?', dica: 'Descubra pela forma', e: '🦕', cor: '#E4F4E5', idade: 'maiores', J: Sombra },
-  { id: 'contar', nome: 'Quantos são?', dica: 'Conte de 1 a 10', e: '🍓', cor: '#FDE3DF', idade: 'maiores', J: Contar },
-  { id: 'memoria', nome: 'Jogo da memória', dica: 'Ache os pares', e: '🐶', cor: '#FCEBC4', idade: 'maiores', J: Memoria },
-  { id: 'cores', nome: 'Siga as cores', dica: 'Repita a sequência', e: '🌈', cor: '#DCEFF5', idade: 'maiores', J: Cores },
+/* Joguinhos do Cantinho Kids. Não pedem nem enviam nada da criança. */
+// idades: [de, até]. `src` = página própria em public/jogos (abre numa moldura); `J` = joguinho feito aqui.
+export const JOGOS = [
+  { id: 'kart', nome: 'Corrida de kart', dica: 'Quatro pistas e surpresas no caminho', tipo: 'corrida', idades: [4, 12], src: 'corridas/index.html?jogo=kart', novo: true },
+  { id: 'blocos', nome: 'Derruba tudo!', dica: 'Carrinho contra torres de blocos', tipo: 'corrida', idades: [4, 12], src: 'corridas/index.html?jogo=blocos', novo: true },
+  { id: 'morros', nome: 'Turma nos morros', dica: 'Acelere sem capotar', tipo: 'corrida', idades: [5, 12], src: 'morros.html', novo: true },
+  { id: 'penaltis', nome: 'Pênaltis', dica: 'Faça o gol no urso Beto', tipo: 'esporte', idades: [4, 12], src: 'penaltis.html', novo: true },
+  { id: 'basquete', nome: 'Basquete do Leo', dica: 'Mire e arremesse', tipo: 'esporte', idades: [4, 12], src: 'basquete.html', novo: true },
+  { id: 'estrelinhas', nome: 'Estrelinhas', dica: 'Tocou, virou festa', tipo: 'tocar', idades: [2, 3], src: 'estrelinhas.html', novo: true },
+  { id: 'bolhas', nome: 'Estoura bolhas', dica: 'Toque antes que subam', e: '🫧', cor: '#DCEFF5', tipo: 'tocar', idades: [2, 5], J: Bolhas },
+  { id: 'cade', nome: 'Cadê o bicho?', dica: 'Ouça e ache o bichinho', e: '🐮', cor: '#E4F4E5', tipo: 'tocar', idades: [2, 4], J: Cade },
+  { id: 'pintar', nome: 'Pintar', dica: 'Desenhe com o dedo', e: '🎨', cor: '#FDE3DF', tipo: 'criar', idades: [2, 12], J: Pintar },
+  { id: 'musica', nome: 'Musiquinha', dica: 'Toque o xilofone', e: '🎵', cor: '#FCEBC4', tipo: 'criar', idades: [2, 8], J: Musica },
+  { id: 'sombra', nome: 'De quem é a sombra?', dica: 'Descubra pela forma', e: '🦕', cor: '#E4F4E5', tipo: 'pensar', idades: [4, 7], J: Sombra },
+  { id: 'contar', nome: 'Quantos são?', dica: 'Conte de 1 a 10', e: '🍓', cor: '#FDE3DF', tipo: 'pensar', idades: [4, 7], J: Contar },
+  { id: 'memoria', nome: 'Jogo da memória', dica: 'Ache os pares', e: '🐶', cor: '#FCEBC4', tipo: 'pensar', idades: [4, 12], J: Memoria },
+  { id: 'cores', nome: 'Siga as cores', dica: 'Repita a sequência', e: '🌈', cor: '#DCEFF5', tipo: 'pensar', idades: [5, 12], J: Cores },
 ];
+const TIPOS = [['corrida', 'Corrida'], ['esporte', 'Esporte'], ['tocar', 'Toque e descubra'], ['criar', 'Criar e tocar música'], ['pensar', 'Pensar']];
+const FAIXAS = [['', 'Todos'], ['2-3', '2 e 3 anos'], ['4-6', '4 a 6 anos'], ['7-12', '7 anos ou mais']];
+const RAIZ = import.meta.env.BASE_URL + 'jogos/';
+let faixaEscolhida = '';
 
 export function ListaJogos({ abrir }) {
+  const [faixa, setFaixa] = useState(faixaEscolhida);
+  const escolher = (f) => { faixaEscolhida = f; setFaixa(f); };
+  const lista = jogosDaFaixa(JOGOS, faixa);
   return (
     <div>
-      {[['pequenos', 'A partir de 2 anos'], ['maiores', 'A partir de 4 anos']].map(([k, titulo]) => (
-        <section key={k}>
+      <div className="chips" role="group" aria-label="Idade da criança">
+        {FAIXAS.map(([k, n]) => <button key={k} className="chip" aria-pressed={faixa === k} onClick={() => escolher(k)}>{n}</button>)}
+      </div>
+      {TIPOS.filter(([t]) => lista.some((j) => j.tipo === t)).map(([t, titulo]) => (
+        <section key={t}>
           <h2>{titulo}</h2>
           <div className="jogos">
-            {JOGOS.filter((j) => j.idade === k).map((j) => (
-              <button key={j.id} className="jogo-card" style={{ background: j.cor }} onClick={() => abrir(j.id)}>
-                <span className="e" aria-hidden>{j.e}</span><b>{j.nome}</b><span>{j.dica}</span>
+            {lista.filter((j) => j.tipo === t).map((j) => (
+              <button key={j.id} className={'jogo-card' + (j.src ? ' capa' : '')} style={{ background: j.cor }} onClick={() => abrir(j.id)}>
+                {j.src ? <span className="foto"><img src={`${RAIZ}capas/${j.id}.webp`} alt="" loading="lazy" width="480" height="320" />{j.novo && <i>Novo</i>}</span> : <span className="e" aria-hidden>{j.e}</span>}
+                <b>{j.nome}</b><span>{j.dica}</span><small>{textoIdade(j.idades)}</small>
               </button>
             ))}
           </div>
         </section>
       ))}
-      <p className="peq" style={{ marginTop: 14 }}>Sem anúncio, e funcionam sem internet. O jogo ocupa a tela toda, e para sair é preciso segurar o botão.</p>
+      <p className="peq" style={{ marginTop: 14 }}>Sem anúncio e sem pedir dados. Os jogos com foto precisam de internet na primeira vez. O jogo ocupa a tela toda, e para sair é preciso segurar o botão.</p>
     </div>
   );
 }
@@ -42,10 +60,20 @@ export function Palco({ qual, sair }) {
     return () => { document.body.classList.remove('jogando'); window.speechSynthesis?.cancel(); };
   }, []);
   return createPortal(
-    <div className="palco" role="dialog" aria-modal="true" aria-label={jogo.nome}>
+    <div className={'palco' + (jogo.src ? ' moldura' : '')} role="dialog" aria-modal="true" aria-label={jogo.nome}>
       <div className="palco-topo"><Sair sair={sair} /><b>{jogo.nome}</b></div>
-      <div className="palco-jogo"><jogo.J /></div>
+      {jogo.src ? <Moldura jogo={jogo} /> : <div className="palco-jogo"><jogo.J /></div>}
     </div>, document.body);
+}
+
+function Moldura({ jogo }) {
+  const [pronto, setPronto] = useState(false);
+  return (
+    <div className="palco-moldura">
+      {!pronto && <p>{navigator.onLine ? 'Abrindo o jogo…' : 'Sem internet. Este jogo abre sem internet só depois da primeira vez.'}</p>}
+      <iframe src={RAIZ + jogo.src} title={jogo.nome} allow="autoplay" onLoad={() => setPronto(true)} />
+    </div>
+  );
 }
 
 function Sair({ sair }) {

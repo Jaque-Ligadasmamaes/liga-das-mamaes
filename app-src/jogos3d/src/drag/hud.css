@@ -1,0 +1,548 @@
+/* Race HUD: no text anywhere. Big, bright shapes a small child reads at a glance. */
+.rc-root {
+  --rc-go: #2dff72;
+  --rc-go-deep: #0a9a3c;
+  --rc-nitro: #2fb8ff;
+  --rc-gold: #ffd21f;
+  --rc-glass: rgba(10, 12, 20, 0.62);
+  --rc-edge: rgba(255, 255, 255, 0.22);
+  --rc-pad: 14px;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  color: #fff;
+  pointer-events: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+}
+.rc-root [hidden] { display: none !important; }
+.rc-race { position: absolute; inset: 0; }
+
+.rc-icon { display: block; width: 56%; height: 56%; pointer-events: none; }
+.rc-icon svg { display: block; width: 100%; height: 100%; }
+
+.rc-btn {
+  box-sizing: border-box;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  color: #fff;
+  background: var(--rc-glass);
+  border: 3px solid var(--rc-edge);
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+}
+.rc-btn:active { transform: scale(0.93); }
+.rc-btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+
+/* Home: fixed corner, same place as in the garage */
+.rc-home {
+  top: calc(var(--sat) + 12px);
+  left: calc(var(--sal) + 12px);
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+}
+
+/* Shift: bottom right, under the right thumb. Grey while waiting, unmistakably green when it is time. */
+.rc-shift {
+  right: calc(var(--sar) + var(--rc-pad));
+  bottom: calc(var(--sab) + var(--rc-pad));
+  width: clamp(112px, calc(30 * var(--vh)), 168px);
+  height: clamp(112px, calc(30 * var(--vh)), 168px);
+  min-width: 96px;
+  min-height: 96px;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(40, 44, 58, 0.78);
+  border-width: 5px;
+  transition: background-color 60ms linear, color 60ms linear, border-color 60ms linear;
+}
+.rc-shift.is-green {
+  color: #04310f;
+  background: radial-gradient(circle at 50% 35%, #b6ffcf 0, var(--rc-go) 45%, var(--rc-go-deep) 100%);
+  border-color: #fff;
+  box-shadow: 0 0 0 8px rgba(45, 255, 114, 0.45), 0 0 48px 18px rgba(45, 255, 114, 0.75);
+  animation: rc-thump 0.3s ease-in-out infinite alternate;
+}
+.rc-shift.is-green::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 6px solid var(--rc-go);
+  animation: rc-ring 0.6s ease-out infinite;
+  pointer-events: none;
+}
+.rc-shift.is-green .rc-icon { width: 64%; height: 64%; }
+.rc-shift.is-green:active { animation: none; transform: scale(0.93); }
+
+/* Nitro: bottom left, under the left thumb */
+.rc-nitro {
+  left: calc(var(--sal) + var(--rc-pad));
+  bottom: calc(var(--sab) + var(--rc-pad));
+  width: clamp(100px, calc(26 * var(--vh)), 144px);
+  height: clamp(100px, calc(26 * var(--vh)), 144px);
+  min-width: 96px;
+  min-height: 96px;
+  color: #eaf8ff;
+  background: radial-gradient(circle at 50% 35%, #9fe2ff 0, var(--rc-nitro) 45%, #0b56c9 100%);
+  border-color: #fff;
+  border-width: 5px;
+}
+.rc-nitro.is-ready {
+  box-shadow: 0 0 0 6px rgba(47, 184, 255, 0.4), 0 0 36px 12px rgba(47, 184, 255, 0.7);
+  animation: rc-pulse 0.7s ease-in-out infinite alternate;
+}
+.rc-nitro.is-active {
+  background: radial-gradient(circle at 50% 35%, #fff 0, #ffe45c 40%, #ff7a1a 100%);
+  color: #5a1b00;
+  box-shadow: 0 0 44px 16px rgba(255, 150, 40, 0.8);
+  animation: rc-thump 0.12s linear infinite alternate;
+}
+.rc-nitro.is-used,
+.rc-nitro:disabled {
+  color: rgba(255, 255, 255, 0.35);
+  background: rgba(40, 44, 58, 0.6);
+  border-color: var(--rc-edge);
+  box-shadow: none;
+  animation: none;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Pipa cheers from above the shift button when it is time to press something */
+.rc-pipa {
+  position: absolute;
+  right: calc(var(--sar) + var(--rc-pad) + clamp(112px, calc(30 * var(--vh)), 168px) + 10px);
+  bottom: calc(var(--sab) + var(--rc-pad));
+  width: clamp(64px, calc(20 * var(--vh)), 104px);
+  height: clamp(64px, calc(20 * var(--vh)), 104px);
+  opacity: 0.85;
+  transform-origin: 50% 100%;
+  transition: opacity 120ms linear;
+  pointer-events: none;
+}
+/* A head picture from the 3D models: no frame, a soft shadow lifts it off the scene */
+.rc-head { display: block; width: 100%; height: 100%; }
+.rc-head img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.rc-head.has-picture { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65)); }
+.rc-pipa.is-calling .rc-head.has-picture { filter: drop-shadow(0 0 7px rgba(255, 210, 31, 0.95)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.rc-pipa.is-calling {
+  opacity: 1;
+  animation: rc-hop 0.32s ease-in-out infinite alternate;
+}
+
+/* Start lights, top centre */
+.rc-lights {
+  position: absolute;
+  top: calc(var(--sat) + 46px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 40px;
+  background: rgba(6, 7, 12, 0.8);
+  border: 3px solid var(--rc-edge);
+  transition: opacity 0.5s linear;
+}
+.rc-light {
+  width: clamp(36px, calc(11 * var(--vh)), 60px);
+  height: clamp(36px, calc(11 * var(--vh)), 60px);
+  border-radius: 50%;
+  background: #2a1114;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+.rc-light.is-on { background: radial-gradient(circle at 40% 35%, #ffb1a8 0, #ff2a1f 45%, #a60a04 100%); box-shadow: 0 0 26px 8px rgba(255, 50, 30, 0.75); }
+.rc-lights.is-go .rc-light { background: radial-gradient(circle at 40% 35%, #d6ffe2 0, var(--rc-go) 45%, var(--rc-go-deep) 100%); box-shadow: 0 0 30px 10px rgba(45, 255, 114, 0.8); }
+.rc-lights.is-done { opacity: 0; }
+
+/* Progress strip: two cars on a line, chequered flag at the end */
+.rc-strip {
+  position: absolute;
+  top: calc(var(--sat) + 18px);
+  left: 50%;
+  width: min(calc(46 * var(--vw)), 520px);
+  height: 10px;
+  margin-left: calc(min(calc(46 * var(--vw)), 520px) / -2);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.rc-strip-flag {
+  position: absolute;
+  right: -10px;
+  top: -9px;
+  width: 20px;
+  height: 28px;
+  border-radius: 3px;
+  background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 10px 10px;
+}
+.rc-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+}
+.rc-dot .rc-icon { width: 100%; height: 100%; }
+.rc-dot-rival { color: var(--rc-rival, #ff4fa3); }
+.rc-dot-player { color: #19e6ff; z-index: 1; }
+
+/* Rev gauge with the green band, gear pips underneath */
+.rc-gauge {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sab) + 6px);
+  width: clamp(150px, calc(40 * var(--vh)), 230px);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+.rc-gauge svg { display: block; width: 100%; height: auto; }
+.rc-track { stroke: rgba(255, 255, 255, 0.3); stroke-width: 14; }
+.rc-band { stroke: var(--rc-go); stroke-width: 22; stroke-linecap: butt; }
+.rc-red { stroke: #ff3b30; stroke-width: 14; }
+.rc-needle path { stroke: #fff; stroke-width: 7; }
+.rc-hub { fill: #fff; }
+.rc-gauge.is-green .rc-band { filter: drop-shadow(0 0 8px var(--rc-go)); stroke-width: 28; }
+.rc-gauge.is-green .rc-needle path { stroke: var(--rc-go); }
+.rc-pips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4%;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+.rc-pip {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(10, 12, 20, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+.rc-pip.is-on { background: var(--rc-gold); box-shadow: 0 0 8px 2px rgba(255, 210, 31, 0.7); }
+
+/* Star burst for a perfect shift or launch */
+.rc-burst { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.rc-burst-star {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  color: var(--rc-gold);
+  filter: drop-shadow(0 0 8px rgba(255, 210, 31, 0.9));
+  animation: rc-burst 0.4s ease-out forwards;
+}
+.rc-burst-star svg { display: block; width: 100%; height: 100%; }
+
+/* Result: over the frozen race (dimmed; blurred on the top tier) the stars slam in one by one, confetti
+   bursts, the family cheers in a row along the bottom. Retry is the big green button, bottom right;
+   the menu and the garage sit beside it. Same layout won or not. */
+.rc-result {
+  /* the three buttons and their gaps (.rc-actions), so the family fits beside them */
+  --rc-actions-w: calc(clamp(116px, calc(34 * var(--vh)), 190px) + 2 * clamp(84px, calc(23 * var(--vh)), 120px) + 2 * clamp(14px, calc(2.2 * var(--vw)), 30px));
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.rc-result-dim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 30%, rgba(30, 40, 110, 0.35), rgba(6, 9, 20, 0) 70%),
+    linear-gradient(180deg, rgba(6, 9, 20, 0.72) 0%, rgba(6, 9, 20, 0.55) 45%, rgba(6, 9, 20, 0.9) 100%);
+}
+:root.fv-top .rc-result-dim { -webkit-backdrop-filter: blur(7px) saturate(1.2); backdrop-filter: blur(7px) saturate(1.2); }
+.rc-result.is-in .rc-result-dim { animation: rc-fade 0.3s ease-out; }
+/* a run of speed stripes sweeps across as the result arrives (the same stripes as the screen wipe) */
+.rc-result-sweep {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent 0 20%, #ff2bd6 20% 46%, transparent 46% 52%, #ff7a00 52% 62%, transparent 62% 67%, #19e6ff 67% 86%, transparent 86%);
+  transform: translateX(-120%) skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.rc-result.is-in .rc-result-sweep { animation: rc-sweep 0.45s cubic-bezier(0.5, 0, 0.3, 1); }
+@keyframes rc-sweep { from { transform: translateX(-120%) skewX(-18deg); opacity: 1; } to { transform: translateX(280%) skewX(-18deg); opacity: 1; } }
+
+.rc-rays {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--sat) + 17 * var(--vh));
+  width: calc(150 * var(--vh));
+  height: calc(150 * var(--vh));
+  margin: calc(-75 * var(--vh)) 0 0 calc(-75 * var(--vh));
+  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 31, 0.16) 0 10deg, transparent 10deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0, transparent 62%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.rc-result.is-burst .rc-rays { opacity: 0.7; animation: rc-spin 14s linear infinite; }
+.rc-result.is-big.is-burst .rc-rays { opacity: 1; }
+@keyframes rc-spin { to { transform: rotate(360deg); } }
+
+.rc-stars {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--sat) + 4 * var(--vh));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(2.4 * var(--vw));
+  transform: translateX(-50%);
+}
+.rc-star { position: relative; display: block; width: clamp(64px, calc(23 * var(--vh)), 150px); aspect-ratio: 1; }
+.rc-star:nth-child(2) { width: clamp(76px, calc(28 * var(--vh)), 180px); margin-bottom: calc(3 * var(--vh)); }
+.rc-star-slot, .rc-star-fill { position: absolute; inset: 0; display: block; }
+.rc-star svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rc-star-slot { color: rgba(10, 15, 36, 0.85); }
+.rc-star-slot svg { stroke: rgba(255, 255, 255, 0.28); stroke-width: 2.2px; stroke-linejoin: round; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.5)); }
+.rc-star-fill { color: var(--rc-gold); opacity: 0; transform: scale(0); }
+.rc-star-fill svg { stroke: #fff6b0; stroke-width: 2.4px; stroke-linejoin: round; filter: drop-shadow(0 0 16px rgba(255, 210, 31, 0.95)) drop-shadow(0 4px 0 #a15c00); }
+.rc-star.is-on.is-hit .rc-star-fill { opacity: 1; transform: none; animation: rc-slam 0.42s cubic-bezier(0.3, 0, 0.3, 1); }
+@keyframes rc-slam {
+  0% { opacity: 0; transform: scale(3.2) rotate(-35deg); }
+  55% { opacity: 1; transform: scale(0.86) rotate(4deg); }
+  75% { transform: scale(1.12) rotate(-2deg); }
+  100% { transform: none; }
+}
+.rc-stars.is-shake { animation: rc-shake 0.28s linear 0.2s; }
+@keyframes rc-shake {
+  20% { translate: -6px 3px; } 40% { translate: 5px -4px; } 60% { translate: -4px 2px; } 80% { translate: 3px -1px; } 100% { translate: 0 0; }
+}
+
+/* The family in 3D (src/family/studio.ts draws on a canvas in here): as wide as the buttons leave it */
+.rc-family {
+  position: absolute;
+  left: calc(var(--sal) + 1 * var(--vw));
+  bottom: 0;
+  height: clamp(210px, calc(74 * var(--vh)), 640px);
+  width: min(clamp(230px, calc(82 * var(--vh)), 710px), calc(100 * var(--vw) - var(--sal) - var(--sar) - var(--rc-actions-w) - 5 * var(--vw)));
+  pointer-events: none;
+}
+.rc-family-view { display: block; width: 100%; height: 100%; }
+.rc-result.is-in .rc-family { animation: rc-rise 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both; }
+@keyframes rc-rise { from { transform: translateY(105%); } }
+
+.rc-actions {
+  position: absolute;
+  right: calc(var(--sar) + 3 * var(--vw));
+  bottom: calc(var(--sab) + 5 * var(--vh));
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(14px, calc(2.2 * var(--vw)), 30px);
+}
+.rc-actions .rc-btn { position: relative; }
+.rc-retry {
+  width: clamp(116px, calc(34 * var(--vh)), 190px);
+  height: clamp(104px, calc(30 * var(--vh)), 160px);
+  border-width: 5px;
+  border-radius: 22px;
+}
+.rc-retry .rc-icon { width: 54%; height: 54%; }
+.rc-result-home, .rc-result-garage {
+  width: clamp(84px, calc(23 * var(--vh)), 120px);
+  height: clamp(84px, calc(23 * var(--vh)), 120px);
+  border-radius: 18px;
+}
+.rc-result-home .rc-icon, .rc-result-garage .rc-icon { width: 60%; height: 60%; }
+.rc-result.is-in .rc-actions { animation: rc-slide-up 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both; }
+@keyframes rc-slide-up { from { transform: translateY(170%); } }
+.rc-result .rc-retry.fv-btn { animation: rc-retry-pulse 0.85s ease-in-out 1.2s infinite alternate; }
+.rc-result .rc-retry.fv-btn.is-pressed { animation: none; }
+@keyframes rc-retry-pulse { to { transform: skewX(var(--fv-skew, -9deg)) scale(1.06); } }
+
+/* Confetti: one burst from behind the stars after the last one lands; three stars rain on after it */
+.rc-confetti { position: absolute; left: 50%; top: calc(var(--sat) + 18 * var(--vh)); width: 0; height: 0; pointer-events: none; }
+.rc-confetti i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  background: #ffd21f;
+  opacity: 0;
+}
+.rc-confetti i:nth-child(4n + 2) { background: #19e6ff; }
+.rc-confetti i:nth-child(4n + 3) { background: #ff2bd6; width: 9px; }
+.rc-confetti i:nth-child(4n + 4) { background: #3dff7a; height: 12px; }
+.rc-result:not(.is-win) .rc-confetti i:nth-child(n + 19) { display: none; }
+.rc-result.is-burst .rc-confetti i { animation: rc-burst-out 1.9s cubic-bezier(0.15, 0.6, 0.35, 1) forwards; }
+.rc-result.is-big.is-burst .rc-confetti i { animation: rc-burst-out 1.9s cubic-bezier(0.15, 0.6, 0.35, 1) forwards, rc-rain 2.8s linear 1.9s infinite; }
+@keyframes rc-burst-out {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(0.4); }
+  35% { opacity: 1; transform: translate(calc(var(--dx) * var(--vw)), calc(var(--dy) * var(--vh))) rotate(var(--r)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.25 * var(--vw)), calc((var(--dy) + 80) * var(--vh))) rotate(calc(var(--r) * 2.5)) scale(1); }
+}
+@keyframes rc-rain {
+  from { opacity: 1; transform: translate(calc(var(--dx) * 1.6 * var(--vw)), calc(-30 * var(--vh))) rotate(0); }
+  to { opacity: 1; transform: translate(calc(var(--dx) * 1.6 * var(--vw) + 4 * var(--vw)), calc(100 * var(--vh))) rotate(var(--r)); }
+}
+
+@keyframes rc-thump { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes rc-pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes rc-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.45); opacity: 0; } }
+@keyframes rc-hop { from { transform: translateY(0) rotate(-5deg); } to { transform: translateY(-14px) rotate(5deg); } }
+@keyframes rc-burst {
+  from { transform: rotate(var(--a, 0deg)) translateX(0) scale(0.4); opacity: 1; }
+  to { transform: rotate(var(--a, 0deg)) translateX(clamp(90px, calc(26 * var(--vh)), 150px)) scale(1.3); opacity: 0; }
+}
+@keyframes rc-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+@keyframes rc-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes rc-fall { to { transform: translateY(calc(190 * var(--vh))) rotate(540deg); } }
+@keyframes rc-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-root *, .rc-root *::after { animation: none !important; }
+  .rc-confetti { display: none; }
+  .rc-star.is-on .rc-star-fill { opacity: 1; transform: none; }
+}
+
+/* ---- rival faces -------------------------------------------------------------------------------- */
+.rc-face { display: block; }
+.rc-face svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1.5px var(--rc-rival, #ff4fa3)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.rc-dot.has-face { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+.rc-dot.has-face .rc-face { width: 100%; height: 100%; }
+
+/* Face-off card: big faces sliding in from both sides, a bolt between, gone before the last light */
+.rc-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--vw));
+  transition: opacity 260ms ease-in, transform 260ms ease-in;
+}
+.rc-vs.is-out { opacity: 0; transform: translate(-50%, -50%) scale(1.25); pointer-events: none; }
+.rc-vs-side {
+  display: block;
+  width: clamp(110px, calc(36 * var(--vh)), 230px);
+  height: clamp(110px, calc(36 * var(--vh)), 230px);
+}
+.rc-vs-me { color: #19e6ff; animation: rc-in-left 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.rc-vs-img.has-picture { filter: drop-shadow(0 0 3px #19e6ff) drop-shadow(0 0 14px rgba(25, 230, 255, 0.75)); }
+.rc-vs-them { animation: rc-in-right 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.12s both; }
+.rc-vs-them .rc-face { width: 100%; height: 100%; }
+.rc-vs-them .rc-face svg { filter: drop-shadow(0 0 3px var(--rc-rival)) drop-shadow(0 0 14px var(--rc-rival)); }
+.rc-vs-bolt { display: block; width: clamp(40px, calc(12 * var(--vh)), 72px); animation: rc-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) 0.3s both; filter: drop-shadow(0 0 16px rgba(255, 210, 31, 0.9)); }
+.rc-vs-bolt svg { display: block; width: 100%; height: auto; }
+@keyframes rc-in-left { from { transform: translateX(calc(-60 * var(--vw))) rotate(-20deg); } }
+@keyframes rc-in-right { from { transform: translateX(calc(60 * var(--vw))) rotate(20deg); } }
+
+/* Jumped the lights: they blink amber */
+.rc-lights.is-jump .rc-light { background: radial-gradient(circle at 40% 35%, #fff1b8 0, #ffb000 45%, #a36a00 100%); box-shadow: 0 0 30px 10px rgba(255, 176, 0, 0.85); animation: rc-blink 0.18s steps(2) 4; }
+@keyframes rc-blink { 50% { opacity: 0.25; } }
+
+/* Time to shift: a green glow all round the screen edge and chevrons climbing over the button */
+.rc-cue {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 calc(8 * var(--vh)) calc(3 * var(--vh)) rgba(45, 255, 114, 0.75);
+  transition: opacity 80ms linear;
+  pointer-events: none;
+}
+.rc-cue.is-on { opacity: 1; animation: rc-glow 0.3s ease-in-out infinite alternate; }
+@keyframes rc-glow { to { box-shadow: inset 0 0 calc(12 * var(--vh)) calc(5 * var(--vh)) rgba(45, 255, 114, 0.95); } }
+.rc-chevrons {
+  position: absolute;
+  right: calc(var(--sar) + var(--rc-pad) + clamp(112px, calc(30 * var(--vh)), 168px) / 2 - 34px);
+  bottom: calc(var(--sab) + var(--rc-pad) + clamp(112px, calc(30 * var(--vh)), 168px) + 8px);
+  width: 68px;
+  height: calc(24 * var(--vh));
+  max-height: 150px;
+  opacity: 0;
+  pointer-events: none;
+}
+.rc-chevrons.is-on { opacity: 1; }
+.rc-chevrons i {
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  width: 52px;
+  height: 26px;
+  background: var(--rc-go);
+  clip-path: polygon(50% 0, 100% 70%, 82% 100%, 50% 45%, 18% 100%, 0 70%);
+  filter: drop-shadow(0 0 8px rgba(45, 255, 114, 0.9));
+  animation: rc-climb 0.6s linear infinite;
+}
+.rc-chevrons i:nth-child(2) { animation-delay: -0.2s; }
+.rc-chevrons i:nth-child(3) { animation-delay: -0.4s; }
+@keyframes rc-climb { from { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(calc(-18 * var(--vh))); opacity: 0; } }
+
+/* Nitro: blue fire round the edges and white-blue streaks rushing past (no extra render pass) */
+.rc-nitro-fx { position: absolute; inset: 0; opacity: 0; transition: opacity 120ms linear; pointer-events: none; overflow: hidden; }
+.rc-nitro-fx.is-on {
+  opacity: 1;
+  background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0) 45%, rgba(30, 120, 255, 0.28) 75%, rgba(110, 60, 255, 0.55) 100%);
+  animation: rc-flicker 0.09s steps(2) infinite;
+}
+@keyframes rc-flicker { 50% { filter: brightness(1.25); } }
+.rc-nitro-fx i {
+  position: absolute;
+  top: calc(var(--i) * 9.5% + 3%);
+  left: 50%;
+  width: calc(30 * var(--vw));
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(160, 220, 255, 0), rgba(220, 245, 255, 0.9));
+  transform-origin: 0 50%;
+  opacity: 0;
+}
+.rc-nitro-fx i:nth-child(odd) { transform: scaleX(-1); }
+.rc-nitro-fx.is-on i { animation: rc-streak 0.32s linear infinite; animation-delay: calc(var(--i) * -0.07s); }
+@keyframes rc-streak {
+  from { opacity: 0; translate: calc(6 * var(--vw)) 0; }
+  30% { opacity: 1; }
+  to { opacity: 0; translate: calc(40 * var(--vw)) 0; }
+}
+.rc-nitro-fx i:nth-child(odd) { animation-name: rc-streak-l; }
+@keyframes rc-streak-l {
+  from { opacity: 0; translate: calc(-6 * var(--vw)) 0; }
+  30% { opacity: 1; }
+  to { opacity: 0; translate: calc(-40 * var(--vw)) 0; }
+}
+
+/* Result: the rival watches, dizzy after a win, laughing after a loss */
+.rc-result-rival {
+  position: absolute;
+  left: calc(var(--sal) + 4 * var(--vw));
+  top: calc(var(--sat) + 5 * var(--vh));
+  width: clamp(72px, calc(24 * var(--vh)), 140px);
+  height: clamp(72px, calc(24 * var(--vh)), 140px);
+  animation: rc-hop 0.35s ease-in-out infinite alternate;
+}
+.rc-result-rival.is-beaten { filter: grayscale(0.7) brightness(0.85); animation: rc-dizzy 1.4s ease-in-out infinite; }
+@keyframes rc-dizzy { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg) translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rc-nitro-fx.is-on, .rc-nitro-fx.is-on i, .rc-chevrons i, .rc-cue.is-on, .rc-result-rival, .rc-vs-me, .rc-vs-them, .rc-vs-bolt { animation: none; }
+}
