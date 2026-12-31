@@ -7,6 +7,9 @@ import { Voltar } from './Catalogo.jsx';
 
 const NOMES_NIVEL = { membra: 'membra', fundadora: 'fundadora', plus: 'Plus' };
 
+// O Google recusa login dentro do navegador do Instagram e do Facebook.
+const dentroDeOutroApp = () => /Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+
 export default function Entrar() {
   const s = useSessao();
   const [busca] = useSearchParams();
@@ -40,7 +43,7 @@ export default function Entrar() {
     if (nome.trim().length < 2) return setErro('Escreva seu nome.');
     setErro(''); setEstado('enviando');
     const { data, error } = await sb.rpc('entrar_na_liga', { p_nome: nome.trim(), p_codigo: codigo.trim() || null });
-    if (error) { setEstado(''); return setErro(/convite/i.test(error.message) ? 'Esse código não funcionou. Confira com a Jaque.' : 'Não deu para salvar. Tente de novo.'); }
+    if (error) { setEstado(''); return setErro(/convite/i.test(error.message) ? 'Esse código não funcionou. Confira com a Jaque, ou apague o código para pedir a entrada.' : /bloquead/i.test(error.message) ? 'Seu acesso não está liberado. Fale com a Jaque.' : 'Não deu para salvar. Tente de novo.'); }
     guardarConvite('');
     await s.recarregar();
     setEstado(data?.status === 'aprovada' ? 'aprovada' : 'pendente');
@@ -70,6 +73,7 @@ export default function Entrar() {
         <>
           <p className="sub">Use sua conta Google. A gente só vê seu nome, e-mail e foto.{codigo && ' Seu convite já está guardado.'}</p>
           <form onSubmit={(e) => e.preventDefault()}>
+            {dentroDeOutroApp() && <div className="aviso">Você abriu pelo Instagram ou Facebook, e o Google não deixa entrar por aqui. Toque nos três pontinhos e escolha abrir no navegador.</div>}
             {erro && <div className="erro">{erro}</div>}
             <div className="google-oficial" ref={refBotao} aria-busy={estado === 'indo'} />
             {estado === 'indo' && <p className="peq">Entrando…</p>}

@@ -29,20 +29,21 @@ export default function Role() {
 function BoraJunto() {
   const [roles, setRoles] = useState(null);
   const [criando, setCriando] = useState(false);
-  const carregar = useCallback(async () => { const { data } = await sb.rpc('listar_roles'); setRoles(data || []); }, []);
+  const carregar = useCallback(async () => { const { data, error } = await sb.rpc('listar_roles'); setRoles((antes) => (error ? antes || false : data || [])); }, []);
   useEffect(() => { carregar(); }, [carregar]);
   async function vou(r) {
-    if (r.eu_vou) await sb.from('roles_presenca').delete().eq('role_id', r.id);
-    else await sb.from('roles_presenca').insert({ role_id: r.id });
+    const { error } = r.eu_vou ? await sb.from('roles_presenca').delete().eq('role_id', r.id)
+      : await sb.from('roles_presenca').insert({ role_id: r.id });
+    if (error && error.code !== '23505') window.alert('Não deu para salvar. Confira a internet e tente de novo.');
     carregar();
   }
-  async function apagar(r) { if (window.confirm('Cancelar este rolê?')) { await sb.from('roles_app').delete().eq('id', r.id); carregar(); } }
+  async function apagar(r) { if (window.confirm('Cancelar este rolê?')) { const { error } = await sb.from('roles_app').delete().eq('id', r.id); if (error) window.alert('Não deu para cancelar. Tente de novo.'); carregar(); } }
   if (criando) return <NovoRole aoTerminar={() => { setCriando(false); carregar(); }} />;
   return (
     <div>
       <button className="botao" style={{ width: '100%' }} onClick={() => setCriando(true)}>Marcar um rolê</button>
       <p className="peq" style={{ margin: '8px 0 14px' }}>Só as mães da Liga veem. O rolê some sozinho 3 horas depois do horário.</p>
-      {roles === null ? <p className="sub">Carregando…</p> : roles.length === 0 ? (
+      {roles === null ? <p className="sub">Carregando…</p> : roles === false ? <Vazio emoji="📡" titulo="Não deu para carregar">Confira a internet. <button className="link" onClick={carregar}>Tentar de novo</button></Vazio> : roles.length === 0 ? (
         <Vazio emoji="🙋‍♀️" titulo="Nenhum rolê marcado">Vai ao parque ou a um café com as crianças? Chame outras mães.</Vazio>
       ) : roles.map((r) => (
         <div key={r.id} className="bloco role">
@@ -73,9 +74,11 @@ function NovoRole({ aoTerminar }) {
     e.preventDefault();
     if (d.titulo.trim().length < 3) return setErro('Diga o que vai ser, por exemplo "Parque com as crianças".');
     if (!d.lugar_id && !d.local_texto.trim()) return setErro('Escolha um lugar do guia ou escreva onde vai ser.');
+    const quando = new Date(d.quando);
+    if (!(quando > Date.now() - 36e5)) return setErro('Escolha um dia e horário que ainda não passou.');
     setEnviando(true);
     const { error } = await sb.from('roles_app').insert({
-      titulo: d.titulo.trim(), quando: new Date(d.quando).toISOString(), lugar_id: d.lugar_id || null,
+      titulo: d.titulo.trim(), quando: quando.toISOString(), lugar_id: d.lugar_id || null,
       local_texto: d.lugar_id ? null : d.local_texto.trim(), detalhes: d.detalhes.trim() || null,
     });
     setEnviando(false);
