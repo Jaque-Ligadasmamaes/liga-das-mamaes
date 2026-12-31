@@ -241,3 +241,11 @@ button.link { border: 0; background: none; padding: 0; color: var(--cinza); text
 .heroi h1 { font-size: 38px; margin-bottom: 26px; }
 .heroi::after { width: 128px; height: 128px; right: 6px; top: 28px; }
 @media (max-width: 370px) { .heroi h1 { font-size: 30px; } .heroi .ajudante { width: 104px; top: 52px; right: 20px; } .heroi::after { width: 100px; height: 96px; top: 66px; } }
+.como-foi h2 { margin: 0 0 6px; }
+.como-foi .sub { margin: 0; }
+.como-foi .quantas { margin: 0; }
+.como-foi .resposta:last-of-type { border-bottom: 0; }
+.como-foi .minha { display: flex; gap: 20px; }
+.como-foi .minha .link { min-height: 44px; }
+.como-foi .espera { margin: 6px 0 0; }
+.como-foi > .botao { margin-top: 12px; width: 100%; }

@@ -37,8 +37,10 @@ async function lista(chave, consulta) {
 
 export const listarNegocios = () => lista('negocios',
   sb.from('negocios').select('id,nome,categoria,cidade,descricao,whatsapp,instagram,site,endereco,foto_url,de_mae,indicado_por,plano').eq('status', 'aprovado').order('nome'));
+// Tira a dúvida interna do painel, se alguém publicar sem resolver.
+const semDuvida = (t) => (t || '').replace(/^DÚVIDA:[\s\S]*?(\n---\n|$)/, '');
 export const listarLugares = () => lista('lugares',
-  sb.from('lugares').select('id,nome,tipo,cidade,endereco,descricao,comodidades,instagram,whatsapp,foto_url,parceiro').eq('status', 'aprovado').order('nome'));
+  sb.from('lugares').select('id,nome,tipo,cidade,endereco,descricao,comodidades,instagram,whatsapp,foto_url,parceiro').eq('status', 'aprovado').order('nome')).then((r) => ({ ...r, itens: r.itens.map((l) => ({ ...l, descricao: semDuvida(l.descricao) })) }));
 export const listarAchadinhos = () => lista('achadinhos',
   sb.from('achadinhos').select('id,titulo,descricao,loja,preco,preco_antigo,cupom,link,imagem_url,categoria,publicado_em').eq('status', 'publicado').order('publicado_em', { ascending: false }).limit(40));
 export const listarEventos = () => lista('eventos',

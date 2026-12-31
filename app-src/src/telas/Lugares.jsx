@@ -7,6 +7,7 @@ import { Voltar } from './Catalogo.jsx';
 import { sb } from '../dados.js';
 import { useSessao } from '../sessao.jsx';
 import { useMapa } from '../mapa.js';
+import Experiencias from '../experiencias.jsx';
 
 function CheckIn({ lugar }) {
   const s = useSessao();
@@ -76,6 +77,7 @@ export function Lugar() {
         {l.instagram && <a className="botao linha-b" href={instaUrl(l.instagram)} target="_blank" rel="noopener">Instagram</a>}
       </div>
       {l.endereco && <p className="peq">{l.endereco}</p>}
+      <Experiencias lugar={l} />
       <CheckIn lugar={l} />
     </div>
   );

@@ -167,6 +167,11 @@ const ENT = {
     ],
     novo: { status: 'aprovado', tipo: 'restaurante', comodidades: [] },
   },
+  experiencias: {
+    nome: 'Comentários dos lugares', titulo: (r) => r.lugares?.nome || 'Lugar',
+    sub: (r) => [r.membras?.nome, r.lugares?.cidade].filter(Boolean).join(' · '),
+    campos: [],
+  },
   ideias_maes: {
     nome: 'Ideias da Liga (app)', icone: '💡', titulo: (r) => `${r.emoji || ''} ${r.titulo}`, ordem: ['criado_em', false],
     sub: (r) => [r.tipo === 'receita' ? 'Receita' : 'Escola', r.autora_nome, r.status].filter(Boolean).join(' · '),
@@ -316,9 +321,9 @@ async function telaLogin() {
 async function contarPendencias() {
   const c = (t, col, v) => sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v);
   const em = sb.from('emails_liga').select('id', { count: 'exact', head: true }).in('status', ['novo', 'resumido']).not('acao', 'is', null);
-  const [n, a, v, l, e, w, lg, ig] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente'), c('ideias_maes', 'status', 'pendente')]);
-  const p = { ideias: ig.count || 0, lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
-  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares + p.ideias;
+  const [n, a, v, l, e, w, lg, ig, ex] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente'), c('ideias_maes', 'status', 'pendente'), c('experiencias', 'status', 'pendente')]);
+  const p = { experiencias: ex.count || 0, ideias: ig.count || 0, lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
+  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares + p.ideias + p.experiencias;
   $('#badge').hidden = !total; $('#badge').textContent = total;
   return p;
 }
@@ -362,6 +367,7 @@ async function telaInicio() {
   const dia = m.por_dia || []; const maxd = Math.max(1, ...dia.map((d) => d.visitas));
   const pendTxt = [
     pend.ideias && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>💡 ${pend.ideias} ideia(s) das mães para aprovar</b></a>`,
+    pend.experiencias && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>💬 ${pend.experiencias} comentário(s) de lugares para aprovar</b></a>`,
     pend.lugares && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🌳 ${pend.lugares} lugar(es) kids para aprovar</b></a>`,
     pend.negocios && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>📒 ${pend.negocios} indicação(ões) para aprovar</b></a>`,
     pend.achadinhos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎁 ${pend.achadinhos} achadinho(s) para aprovar</b></a>`,
@@ -392,14 +398,18 @@ async function telaInicio() {
 }
 
 async function telaAprovar() {
-  const [n, a, v, lu, im] = await Promise.all([
+  const [n, a, v, lu, im, ex] = await Promise.all([
     sb.from('negocios').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('achadinhos').select('*').eq('status', 'sugerido').order('criado_em'),
     sb.from('conteudos').select('*').eq('status', 'ideia').order('criado_em'),
     sb.from('lugares').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('ideias_maes').select('*').eq('status', 'pendente').order('criado_em'),
+    sb.from('experiencias').select('*, lugares(nome, cidade), membras(nome)').eq('status', 'pendente').order('criado_em'),
   ]);
   contarPendencias();
+  // Lugares com dúvida: a descrição começa com "DÚVIDA: pergunta", depois "---" e o texto que vai para o app.
+  const duvida = (r) => (/^DÚVIDA:\s*([\s\S]*?)(?:\n---\n([\s\S]*))?$/).exec(r.descricao || '');
+  const lugares = (lu.data || []).sort((x, y) => !!duvida(y) - !!duvida(x));
   // Achadinhos: filtro por loja (a busca diária traz até 20 de cada)
   const todos = a.data || [];
   const lojaSel = sessionStorage.getItem('f_loja_aprovar') || '';
@@ -414,16 +424,17 @@ async function telaAprovar() {
         <input type="url" inputmode="url" placeholder="Cole aqui o link de afiliado" data-linkinput="${r.id}" style="width:100%;margin:.5rem 0">
         <button class="btn peq" data-salvarlink="${r.id}">Salvar link</button>
       </div>` : '';
-  const bloco = (titulo, itens, ent, sim, nao, simTxt, lote) => `<h2 class="titulo-sec">${titulo}</h2>` + (lote && itens.length > 1 ? `<p class="small muted">Descarte ou edite o que não quiser. Depois publique o resto de uma vez.</p><button class="btn verde peq" style="margin-bottom:.75rem" data-lote="${ent}|${sim}|${itens.map((r) => r.id).join(',')}">Publicar os ${itens.length} de uma vez</button>` : '') + (itens.length ? itens.map((r) => `
+  const certos = (itens) => itens.filter((r) => !duvida(r));
+  const bloco = (titulo, itens, ent, sim, nao, simTxt, lote) => `<h2 class="titulo-sec">${titulo}</h2>` + (lote && certos(itens).length > 1 ? `<p class="small muted">Descarte o que não quiser. Depois publique o resto de uma vez.</p><button class="btn verde peq" style="margin-bottom:.75rem" data-lote="${ent}|${sim}|${certos(itens).map((r) => r.id).join(',')}">Publicar os ${certos(itens).length} de uma vez</button>` : '') + (itens.length ? itens.map((r) => `
     <div class="item"><div class="linha">${r.imagem_url || r.foto_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url || r.foto_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
-      ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}${r.passos ? `<p class="small" style="white-space:pre-wrap">${esc(r.itens || '')}
+      ${duvida(r) ? `<p class="small" style="background:#FFF3D6;border-radius:12px;padding:.75rem"><b>Dúvida:</b> ${esc(duvida(r)[1])}</p>${r.endereco ? `<p class="small muted">${esc(r.endereco)}</p>` : ''}` : r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${ent === 'experiencias' ? `<p class="small"><b>${r.voltaria ? '👍 Voltaria' : '👎 Não voltaria'}</b></p><p class="small" style="white-space:pre-wrap">${esc(r.texto)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}${r.passos ? `<p class="small" style="white-space:pre-wrap">${esc(r.itens || '')}
 
 ${esc(r.passos)}</p>` : ''}
       ${r.sugerido_por ? `<p class="small muted">Indicado por ${esc(r.sugerido_por)}</p>` : ''}${r.indicado_por ? `<p class="small muted">Indicado por ${esc(r.indicado_por)}${r.contato_indicacao ? ' · ' + esc(r.contato_indicacao) : ''}</p>` : ''}
       ${ent === 'achadinhos' && (r.nota || r.vendas) ? `<p class="small muted">${r.nota ? '⭐ ' + esc(r.nota) : ''}${r.vendas ? ' · ' + esc(r.vendas) + ' vendidos' : ''}${r.preco_antigo ? ' · antes ' + esc(brl(r.preco_antigo)) : ''}</p>` : ''}
       ${r.link && ent === 'achadinhos' && !r.precisa_link ? `<a class="small" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">Abrir oferta ↗</a>` : ''}
       ${ent === 'achadinhos' ? linkBox(r) : ''}
-      <div class="acoes"><button class="btn verde peq" data-acao="${ent}|${r.id}|${sim}" ${ent === 'achadinhos' && r.precisa_link ? 'disabled title="Cole o link de afiliado primeiro"' : ''}>${simTxt}</button><a class="btn sec peq" href="#/editar/${ent}/${r.id}">Editar</a><button class="btn perigo peq" data-acao="${ent}|${r.id}|${nao}">Descartar</button></div>
+      <div class="acoes"><button class="btn verde peq" data-acao="${ent}|${r.id}|${sim}" ${ent === 'achadinhos' && r.precisa_link ? 'disabled title="Cole o link de afiliado primeiro"' : ''}>${duvida(r) ? 'Está certo, publicar' : simTxt}</button>${ent === 'experiencias' ? '' : `<a class="btn sec peq" href="#/editar/${ent}/${r.id}">Editar</a>`}<button class="btn perigo peq" data-acao="${ent}|${r.id}|${nao}">Descartar</button></div>
     </div>`).join('') : '<p class="muted small">Nada pendente.</p>');
   setTimeout(() => {
     const fN = $('#fNorte');
@@ -463,10 +474,12 @@ ${esc(r.passos)}</p>` : ''}
   setTimeout(() => $$('[data-acao]').forEach((b) => b.addEventListener('click', async () => {
     const [ent, id, st] = b.dataset.acao.split('|');
     const upd = { status: st }; if (ent === 'achadinhos' && st === 'publicado') upd.publicado_em = new Date().toISOString();
+    const comDuvida = ent === 'lugares' && st === 'aprovado' && duvida(lugares.find((r) => r.id === id) || {});
+    if (comDuvida) upd.descricao = comDuvida[2] || null;
     b.disabled = true;
     const { error } = await sb.from(ent).update(upd).eq('id', id);
     if (error) { b.disabled = false; return toast('Não deu: ' + error.message); }
-    toast(st === 'descartado' || st === 'arquivado' ? 'Descartado' : 'Aprovado! 💗');
+    toast(st === 'descartado' || st === 'arquivado' || st === 'arquivada' ? 'Descartado' : 'Aprovado! 💗');
     if (ent === 'achadinhos' && st === 'publicado') {
       const { data: sit } = await sb.rpc('situacao_robo_whats');
       if (sit && sit.envio_ligado) toast('Aprovado! O robô posta no grupo 💗');
@@ -486,7 +499,8 @@ ${esc(r.passos)}</p>` : ''}
     ${norte}${chips}${bloco('🎁 Achadinhos', achados, 'achadinhos', 'publicado', 'descartado', 'Publicar no site')}
     ${bloco('📒 Indicações para o Guia', n.data || [], 'negocios', 'aprovado', 'arquivado', 'Aprovar')}
     ${bloco('💡 Ideias da Liga enviadas no app', im.data || [], 'ideias_maes', 'aprovada', 'arquivada', 'Publicar no app')}
-    ${bloco('🌳 Lugares kids indicados no app', lu.data || [], 'lugares', 'aprovado', 'arquivado', 'Publicar no app', true)}
+    ${bloco('💬 Como foi nos lugares', ex.data || [], 'experiencias', 'aprovada', 'arquivada', 'Publicar no app', true)}
+    ${bloco('🌳 Lugares kids indicados no app', lugares, 'lugares', 'aprovado', 'arquivado', 'Publicar no app', true)}
     ${bloco('🎬 Ideias de vídeo', v.data || [], 'conteudos', 'aprovado', 'descartado', 'Aprovar ideia')}
   </div>`;
 }
