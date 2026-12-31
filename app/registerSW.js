@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/liga-das-mamaes/app/sw.js', { scope: '/liga-das-mamaes/app/' })})}

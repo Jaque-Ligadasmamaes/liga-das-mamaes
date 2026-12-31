@@ -152,6 +152,46 @@ const ENT = {
     ],
     novo: { status: 'publicado', fonte: 'manual' },
   },
+  lugares: {
+    nome: 'Lugares kids (app)', icone: '🌳', titulo: (r) => r.nome, ordem: ['criado_em', false],
+    sub: (r) => [{ restaurante: 'Restaurante', parque: 'Parque', espaco: 'Espaço kids', outro: 'Outro' }[r.tipo], r.cidade, r.parceiro ? '★ parceiro' : '', r.status].filter(Boolean).join(' · '),
+    campos: [
+      ['nome', 'Nome', 'text', { req: true }],
+      ['tipo', 'Tipo', 'select', { op: [['restaurante', 'Restaurante'], ['parque', 'Parque'], ['espaco', 'Espaço kids'], ['outro', 'Outro']], req: true }],
+      ['cidade', 'Cidade', 'select', { op: op(CIDADES) }], ['endereco', 'Endereço', 'text'], ['descricao', 'Descrição', 'textarea'],
+      ['comodidades', 'O que tem lá (separe por vírgula)', 'lista', { ph: 'brinquedoteca, trocador, cardapio_kids, area_externa, cadeirao, acessivel, estacionamento, monitor' }],
+      ['whatsapp', 'WhatsApp', 'tel'], ['instagram', 'Instagram', 'text', { ph: '@perfil' }], ['foto_url', 'Foto', 'foto'],
+      ['parceiro', 'Parceiro da Liga (pago)', 'bool'],
+      ['status', 'Situação', 'select', { op: [['pendente', 'Aguardando aprovação'], ['aprovado', 'Publicado no app'], ['arquivado', 'Arquivado']] }],
+      ['sugerido_por', 'Indicado por', 'text'],
+    ],
+    novo: { status: 'aprovado', tipo: 'restaurante', comodidades: [] },
+  },
+  ideias_maes: {
+    nome: 'Ideias da Liga (app)', icone: '💡', titulo: (r) => `${r.emoji || ''} ${r.titulo}`, ordem: ['criado_em', false],
+    sub: (r) => [r.tipo === 'receita' ? 'Receita' : 'Escola', r.autora_nome, r.status].filter(Boolean).join(' · '),
+    campos: [
+      ['tipo', 'Tipo', 'select', { op: [['receita', 'Receita'], ['escola', 'Para a escola']], req: true }],
+      ['titulo', 'Nome', 'text', { req: true }], ['resumo', 'Em uma frase', 'text'], ['emoji', 'Emoji', 'text'],
+      ['idade_min_meses', 'Idade mínima em meses (receitas)', 'number'],
+      ['alergenos', 'Alergênicos (separe por vírgula)', 'lista', { ph: 'leite, ovo, trigo, aveia, amendoim, castanhas, soja, peixe' }],
+      ['itens', 'Ingredientes ou materiais (um por linha)', 'textarea'], ['passos', 'Passo a passo (um por linha)', 'textarea'],
+      ['tempo_min', 'Minutos', 'number'], ['foto_url', 'Foto', 'foto'], ['autora_nome', 'Ideia de', 'text'],
+      ['status', 'Situação', 'select', { op: [['pendente', 'Aguardando aprovação'], ['aprovada', 'Publicada no app'], ['arquivada', 'Arquivada']] }],
+    ],
+    novo: { status: 'aprovada', tipo: 'receita', alergenos: [], autora_nome: 'Equipe da Liga' },
+  },
+  videos_kids: {
+    nome: 'Vídeos do Cantinho Kids (app)', icone: '🎬', titulo: (r) => r.titulo, ordem: ['ordem', true],
+    sub: (r) => [r.faixa === 'todas' ? 'todas as idades' : r.faixa + ' anos', r.ativo ? 'no app' : 'escondido'].join(' · '),
+    campos: [
+      ['titulo', 'Título', 'text', { req: true }],
+      ['youtube_id', 'Link ou código do vídeo no YouTube', 'text', { req: true, ph: 'Cole o link do YouTube' }],
+      ['faixa', 'Idade', 'select', { op: [['todas', 'Todas as idades'], ['0-2', '0 a 2 anos'], ['3-6', '3 a 6 anos']] }],
+      ['ordem', 'Ordem (menor aparece primeiro)', 'number'], ['ativo', 'Mostrar no app', 'bool'],
+    ],
+    novo: { faixa: 'todas', ativo: true, ordem: 0 },
+  },
   episodios: {
     nome: 'Café com a Liga', icone: '☕', titulo: (r) => `#${r.numero ?? '?'} ${r.titulo}`, ordem: ['data', false],
     sub: (r) => [r.convidada, dataBR(r.data), r.publicado ? 'publicado' : 'rascunho'].filter(Boolean).join(' · '),
@@ -276,9 +316,9 @@ async function telaLogin() {
 async function contarPendencias() {
   const c = (t, col, v) => sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v);
   const em = sb.from('emails_liga').select('id', { count: 'exact', head: true }).in('status', ['novo', 'resumido']).not('acao', 'is', null);
-  const [n, a, v, l, e, w] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta')]);
-  const p = { negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
-  const total = p.negocios + p.achadinhos + p.conteudos;
+  const [n, a, v, l, e, w, lg, ig] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente'), c('ideias_maes', 'status', 'pendente')]);
+  const p = { ideias: ig.count || 0, lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
+  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares + p.ideias;
   $('#badge').hidden = !total; $('#badge').textContent = total;
   return p;
 }
@@ -321,6 +361,8 @@ async function telaInicio() {
   })));
   const dia = m.por_dia || []; const maxd = Math.max(1, ...dia.map((d) => d.visitas));
   const pendTxt = [
+    pend.ideias && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>💡 ${pend.ideias} ideia(s) das mães para aprovar</b></a>`,
+    pend.lugares && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🌳 ${pend.lugares} lugar(es) kids para aprovar</b></a>`,
     pend.negocios && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>📒 ${pend.negocios} indicação(ões) para aprovar</b></a>`,
     pend.achadinhos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎁 ${pend.achadinhos} achadinho(s) para aprovar</b></a>`,
     pend.conteudos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎬 ${pend.conteudos} ideia(s) de vídeo para aprovar</b></a>`,
@@ -350,10 +392,12 @@ async function telaInicio() {
 }
 
 async function telaAprovar() {
-  const [n, a, v] = await Promise.all([
+  const [n, a, v, lu, im] = await Promise.all([
     sb.from('negocios').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('achadinhos').select('*').eq('status', 'sugerido').order('criado_em'),
     sb.from('conteudos').select('*').eq('status', 'ideia').order('criado_em'),
+    sb.from('lugares').select('*').eq('status', 'pendente').order('criado_em'),
+    sb.from('ideias_maes').select('*').eq('status', 'pendente').order('criado_em'),
   ]);
   contarPendencias();
   // Achadinhos: filtro por loja (a busca diária traz até 20 de cada)
@@ -371,9 +415,11 @@ async function telaAprovar() {
         <button class="btn peq" data-salvarlink="${r.id}">Salvar link</button>
       </div>` : '';
   const bloco = (titulo, itens, ent, sim, nao, simTxt) => `<h2 class="titulo-sec">${titulo}</h2>` + (itens.length ? itens.map((r) => `
-    <div class="item"><div class="linha">${r.imagem_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
-      ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}
-      ${r.indicado_por ? `<p class="small muted">Indicado por ${esc(r.indicado_por)}${r.contato_indicacao ? ' · ' + esc(r.contato_indicacao) : ''}</p>` : ''}
+    <div class="item"><div class="linha">${r.imagem_url || r.foto_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url || r.foto_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
+      ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}${r.passos ? `<p class="small" style="white-space:pre-wrap">${esc(r.itens || '')}
+
+${esc(r.passos)}</p>` : ''}
+      ${r.sugerido_por ? `<p class="small muted">Indicado por ${esc(r.sugerido_por)}</p>` : ''}${r.indicado_por ? `<p class="small muted">Indicado por ${esc(r.indicado_por)}${r.contato_indicacao ? ' · ' + esc(r.contato_indicacao) : ''}</p>` : ''}
       ${ent === 'achadinhos' && (r.nota || r.vendas) ? `<p class="small muted">${r.nota ? '⭐ ' + esc(r.nota) : ''}${r.vendas ? ' · ' + esc(r.vendas) + ' vendidos' : ''}${r.preco_antigo ? ' · antes ' + esc(brl(r.preco_antigo)) : ''}</p>` : ''}
       ${r.link && ent === 'achadinhos' && !r.precisa_link ? `<a class="small" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">Abrir oferta ↗</a>` : ''}
       ${ent === 'achadinhos' ? linkBox(r) : ''}
@@ -430,12 +476,14 @@ async function telaAprovar() {
   return topo('Aprovar') + `<div class="pcorpo">
     ${norte}${chips}${bloco('🎁 Achadinhos', achados, 'achadinhos', 'publicado', 'descartado', 'Publicar no site')}
     ${bloco('📒 Indicações para o Guia', n.data || [], 'negocios', 'aprovado', 'arquivado', 'Aprovar')}
+    ${bloco('💡 Ideias da Liga enviadas no app', im.data || [], 'ideias_maes', 'aprovada', 'arquivada', 'Publicar no app')}
+    ${bloco('🌳 Lugares kids indicados no app', lu.data || [], 'lugares', 'aprovado', 'arquivado', 'Publicar no app')}
     ${bloco('🎬 Ideias de vídeo', v.data || [], 'conteudos', 'aprovado', 'descartado', 'Aprovar ideia')}
   </div>`;
 }
 
 function telaConteudo() {
-  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
+  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'lugares', 'ideias_maes', 'videos_kids', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
     <a class="item" href="#/lista/${k}" style="text-decoration:none;color:inherit"><div class="linha"><h3>${ENT[k].icone} ${ENT[k].nome}</h3><span>›</span></div></a>`).join('')}
     <a class="item" href="../" target="_blank" style="text-decoration:none;color:inherit"><div class="linha"><h3>🌐 Ver o site</h3><span>↗</span></div></a>
   </div>`;
@@ -466,6 +514,7 @@ function inputCampo([k, rot, tipo, o = {}], v) {
   else if (tipo === 'select') h = `<select name="${k}" ${req}><option value="">—</option>${(o.opFn ? o.opFn() : o.op).map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(val) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
   else if (tipo === 'bool') return `<div class="campo"><label class="check"><input type="checkbox" name="${k}" ${val ? 'checked' : ''}> ${esc(rot)}</label></div>`;
   else if (tipo === 'foto') h = `<input type="hidden" name="${k}" value="${esc(val)}"><img class="miniatura" id="prev_${k}" src="${esc(safeUrl(val))}" alt="" ${val ? '' : 'hidden'} style="width:120px;height:120px;margin-bottom:8px"><input type="file" accept="image/*" data-foto="${k}"><div class="ajuda">Escolha uma foto do celular.</div>`;
+  else if (tipo === 'lista') h = `<input name="${k}" value="${esc(Array.isArray(val) ? val.join(', ') : val)}" placeholder="${esc(o.ph || '')}">`;
   else h = `<input name="${k}" type="${tipo === 'number' ? 'number" step="0.01' : tipo === 'tel' ? 'tel' : tipo}" value="${esc(tipo === 'date' ? String(val).slice(0, 10) : val)}" placeholder="${esc(o.ph || '')}" ${req}>`;
   return `<div class="campo"><label>${esc(rot)}${o.req ? ' *' : ''}</label>${h}</div>`;
 }
@@ -492,8 +541,14 @@ async function telaEditar(ent, id) {
       for (const [k, , tipo] of E.campos) {
         const el = f.elements[k];
         if (tipo === 'bool') dados[k] = el.checked;
+        else if (tipo === 'lista') dados[k] = el.value.split(',').map((x) => x.trim().toLowerCase().replace(/\s+/g, '_')).filter(Boolean);
         else if (tipo === 'number') dados[k] = el.value === '' ? null : Number(el.value);
         else dados[k] = el.value.trim() === '' ? null : el.value.trim();
+      }
+      if (ent === 'videos_kids' && dados.youtube_id) {
+        const m = String(dados.youtube_id).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) || String(dados.youtube_id).match(/^([A-Za-z0-9_-]{11})$/);
+        if (!m) return toast('Não reconheci o link do YouTube. Cole o link do vídeo.');
+        dados.youtube_id = m[1];
       }
       if (ent === 'achadinhos' && dados.status === 'publicado' && !r.publicado_em) dados.publicado_em = new Date().toISOString();
       if (id === 'novo' && E.novo?.fonte) dados.fonte = E.novo.fonte;
@@ -531,6 +586,7 @@ async function telaAjustes() {
     ['preco_parceira', 'Preço do plano Parceira (R$/mês)', 'number'],
     ['preco_destaque', 'Preço do plano Destaque (R$/mês)', 'number'],
     ['logo_url', 'Logo', 'foto'],
+    ['google_client_id', 'App: ID do cliente Google (login e Minha Família)', 'text'],
   ];
   setTimeout(() => {
     const f = $('#fAjustes');
@@ -735,6 +791,99 @@ async function telaAgente(slug) {
 }
 
 /* ---------- Roteador ---------- */
+
+/* ---------- App da Liga: membras, convites, seletor de níveis, moderação ---------- */
+const NIVEIS = [['visitante', 'Visitante'], ['membra', 'Membra'], ['fundadora', 'Fundadora'], ['plus', 'Plus']];
+const MODS = [['bora', '🙋‍♀️ Bora junto'], ['mapa', '🗺️ Mapa'], ['perguntas', '💬 Perguntas'], ['kids', '🎬 Cantinho Kids'], ['familia', '📅 Minha Família'], ['ideias', '💡 Ideias da Liga']];
+const URL_APP = 'https://jaque-ligadasmamaes.github.io/liga-das-mamaes/app/';
+
+async function telaApp() {
+  const [mb, cv, md, pq, rp] = await Promise.all([
+    sb.from('membras').select('*').order('criado_em', { ascending: false }),
+    sb.from('convites').select('*').order('criado_em', { ascending: false }),
+    sb.from('modulos_nivel').select('*'),
+    sb.from('perguntas').select('id,texto,anonima,status,criado_em').eq('status', 'oculta'),
+    sb.from('respostas').select('id,texto,status,criado_em').eq('status', 'oculta'),
+  ]);
+  if (mb.error) return topo('App') + `<div class="pcorpo"><div class="item"><h3>Falta preparar o banco</h3><p class="small">Rode no SQL Editor os arquivos <b>supabase/011_lugares.sql</b> e <b>supabase/012_app_membras.sql</b>. Depois volte aqui.</p></div></div>`;
+  const membras = mb.data || [], convites = cv.data || [], mods = md.data || [];
+  const liberado = (m, n) => mods.some((x) => x.modulo === m && x.nivel === n && x.liberado);
+  const pend = membras.filter((m) => m.status === 'pendente');
+  const nomeNivel = (n) => (NIVEIS.find(([k]) => k === n) || [, n])[1];
+  setTimeout(() => {
+    $$('[data-mod]').forEach((c) => c.addEventListener('change', async () => {
+      const [modulo, nivel] = c.dataset.mod.split('|');
+      const { error } = await sb.from('modulos_nivel').upsert({ modulo, nivel, liberado: c.checked });
+      toast(error ? 'Não salvou: ' + error.message : c.checked ? 'Liberado ✔' : 'Fechado ✔');
+    }));
+    $$('[data-membra]').forEach((b) => b.addEventListener('click', async () => {
+      const [id, acao] = b.dataset.membra.split('|');
+      const upd = acao === 'bloquear' ? { status: 'bloqueada' } : acao === 'desbloquear' ? { status: 'aprovada' } : { status: 'aprovada', nivel: acao };
+      const { error } = await sb.from('membras').update(upd).eq('user_id', id);
+      toast(error ? 'Não deu: ' + error.message : 'Feito 💗'); rota();
+    }));
+    $$('[data-nivel]').forEach((s) => s.addEventListener('change', async () => {
+      const { error } = await sb.from('membras').update({ nivel: s.value }).eq('user_id', s.dataset.nivel);
+      toast(error ? 'Não deu: ' + error.message : 'Nível trocado ✔');
+    }));
+    const fc = $('#fConvite');
+    if (fc) fc.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const codigo = fc.elements.codigo.value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (codigo.length < 4) return toast('O código precisa de pelo menos 4 letras ou números.');
+      const { error } = await sb.from('convites').insert({ codigo, nivel: fc.elements.nivel.value, usos_max: Number(fc.elements.usos.value) || 20, observacao: fc.elements.obs.value.trim() || null });
+      toast(error ? (error.code === '23505' ? 'Esse código já existe.' : 'Não deu: ' + error.message) : 'Convite criado ✔'); if (!error) rota();
+    });
+    $$('[data-convite]').forEach((b) => b.addEventListener('click', async () => {
+      const [cod, acao] = b.dataset.convite.split('|');
+      const link = `${URL_APP}#/entrar?c=${encodeURIComponent(cod)}`;
+      if (acao === 'copiar') return copiar(`Oi! Você foi convidada para o app da Liga das Mamães 💗 Entre por este link: ${link}`);
+      if (acao === 'whats') return window.open('https://wa.me/?text=' + encodeURIComponent(`Oi! Você foi convidada para o app da Liga das Mamães 💗 Entre por este link: ${link}`), '_blank');
+      const { error } = await sb.from('convites').update({ ativo: acao === 'ligar' }).eq('codigo', cod);
+      toast(error ? 'Não deu: ' + error.message : 'Feito ✔'); rota();
+    }));
+    $$('[data-mod-oculto]').forEach((b) => b.addEventListener('click', async () => {
+      const [tab, id, acao] = b.dataset.modOculto.split('|');
+      const { error } = acao === 'apagar' ? await sb.from(tab).delete().eq('id', id) : await sb.from(tab).update({ status: 'ativa' }).eq('id', id);
+      toast(error ? 'Não deu: ' + error.message : acao === 'apagar' ? 'Apagado' : 'Voltou para o app'); rota();
+    }));
+  });
+  const ocultos = [...(pq.data || []).map((x) => ['perguntas', x]), ...(rp.data || []).map((x) => ['respostas', x])];
+  return topo('App da Liga', `<a class="btn sec peq" href="${URL_APP}" target="_blank" rel="noopener">Abrir o app ↗</a>`) + `<div class="pcorpo">
+    <h2 class="titulo-sec">🙋‍♀️ Pedidos para entrar (${pend.length})</h2>
+    ${pend.length ? pend.map((m) => `<div class="item"><h3>${esc(m.nome)}</h3><div class="small muted">${esc(m.email || '')} · ${esc(dataBR(m.criado_em))}</div>
+      <p class="small">Confira se ela está na comunidade do WhatsApp antes de aprovar.</p>
+      <div class="acoes"><button class="btn verde peq" data-membra="${m.user_id}|membra">Aprovar como membra</button><button class="btn sec peq" data-membra="${m.user_id}|fundadora">Fundadora</button><button class="btn perigo peq" data-membra="${m.user_id}|bloquear">Recusar</button></div></div>`).join('') : '<p class="muted small">Nenhum pedido agora.</p>'}
+
+    <h2 class="titulo-sec">🎛️ O que cada nível vê</h2>
+    <div class="item"><table class="grade-niveis"><thead><tr><th></th>${NIVEIS.map(([k, n]) => `<th title="${n}">${{ visitante: 'Público', membra: 'Membra', fundadora: 'Fund.', plus: 'Plus' }[k]}</th>`).join('')}</tr></thead><tbody>
+      ${MODS.map(([m, nome]) => `<tr><td>${nome}</td>${NIVEIS.map(([n]) => `<td><input type="checkbox" aria-label="${esc(nome)} para ${esc(n)}" data-mod="${m}|${n}" ${liberado(m, n) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}
+    </tbody></table><p class="small muted">Público = quem não entrou. Fund. = fundadoras. Catálogo, Lugares e Achadinhos são sempre abertos. A equipe (você e o Cecells) vê tudo.</p></div>
+
+    <h2 class="titulo-sec">💌 Convites</h2>
+    <form id="fConvite" class="item"><h3>Criar convite</h3>
+      <div class="campo"><label>Código</label><input name="codigo" placeholder="Ex.: FUNDADORAS" maxlength="30" required></div>
+      <div class="campo"><label>Entra como</label><select name="nivel">${NIVEIS.slice(1).map(([k, n]) => `<option value="${k}" ${k === 'fundadora' ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="campo"><label>Quantas pessoas podem usar</label><input name="usos" type="number" value="20" min="1" max="500"></div>
+      <div class="campo"><label>Anotação (opcional)</label><input name="obs" placeholder="Ex.: encontro de janeiro"></div>
+      <button class="btn">Criar convite</button></form>
+    ${convites.map((c) => `<div class="item"><div class="linha"><div style="flex:1"><h3>${esc(c.codigo)}</h3><div class="small muted">${esc(nomeNivel(c.nivel))} · usado ${c.usos} de ${c.usos_max}${c.ativo ? '' : ' · desligado'}${c.observacao ? ' · ' + esc(c.observacao) : ''}</div></div></div>
+      <div class="acoes"><button class="btn verde peq" data-convite="${esc(c.codigo)}|whats">Mandar no WhatsApp</button><button class="btn sec peq" data-convite="${esc(c.codigo)}|copiar">Copiar link</button>${c.ativo ? `<button class="btn perigo peq" data-convite="${esc(c.codigo)}|desligar">Desligar</button>` : `<button class="btn sec peq" data-convite="${esc(c.codigo)}|ligar">Ligar</button>`}</div></div>`).join('')}
+
+    <h2 class="titulo-sec">👩 Mães no app (${membras.filter((m) => m.status === 'aprovada').length})</h2>
+    ${membras.filter((m) => m.status !== 'pendente').map((m) => `<div class="item"><div class="linha"><div style="flex:1"><h3>${esc(m.nome)}</h3><div class="small muted">${esc(m.email || '')}${m.status === 'bloqueada' ? ' · bloqueada' : ''}</div></div>
+      <select data-nivel="${m.user_id}" aria-label="Nível">${NIVEIS.slice(1).map(([k, n]) => `<option value="${k}" ${m.nivel === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="acoes">${m.status === 'bloqueada' ? `<button class="btn sec peq" data-membra="${m.user_id}|desbloquear">Desbloquear</button>` : `<button class="btn perigo peq" data-membra="${m.user_id}|bloquear">Bloquear</button>`}</div></div>`).join('') || '<p class="muted small">Ninguém ainda. Crie um convite e mande para as fundadoras.</p>'}
+
+    <h2 class="titulo-sec">🚩 Escondidos por denúncia (${ocultos.length})</h2>
+    ${ocultos.length ? ocultos.map(([tab, x]) => `<div class="item"><p>${esc(x.texto)}</p><div class="small muted">${tab === 'perguntas' ? 'Pergunta' : 'Resposta'} · ${esc(dataBR(x.criado_em))}</div>
+      <div class="acoes"><button class="btn sec peq" data-mod-oculto="${tab}|${x.id}|voltar">Está ok, mostrar de novo</button><button class="btn perigo peq" data-mod-oculto="${tab}|${x.id}|apagar">Apagar</button></div></div>`).join('') : '<p class="muted small">Nada escondido.</p>'}
+
+    <div class="item"><h3>🎬 Vídeos do Cantinho Kids</h3><p class="small">Escolha vídeos no YouTube e cole o link. Só esses aparecem para as crianças.</p><a class="btn sec peq" href="#/lista/videos_kids">Gerenciar vídeos</a></div>
+    <div class="item"><h3>🔑 Login com Google</h3><p class="small">ID do cliente Google usado pelo app (público). Cole em Ajustes › "App: ID do cliente Google".</p></div>
+  </div>`;
+}
+
 async function rota() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return telaLogin();
@@ -755,7 +904,7 @@ async function rota() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
   try {
     app.innerHTML = await ({
-      inicio: telaInicio, aprovar: telaAprovar, grupos: telaGrupos, equipe: () => (partes[1] ? telaAgente(partes[1]) : telaEquipe()), conteudo: telaConteudo, ajustes: telaAjustes,
+      inicio: telaInicio, aprovar: telaAprovar, app: telaApp, grupos: telaGrupos, equipe: () => (partes[1] ? telaAgente(partes[1]) : telaEquipe()), conteudo: telaConteudo, ajustes: telaAjustes,
       lista: () => telaLista(partes[1]), editar: () => telaEditar(partes[1], partes[2]),
     }[aba] || telaInicio)();
   } catch (e) { console.error(e); app.innerHTML = `<div class="pcorpo"><div class="vazio">Algo deu errado: ${esc(e.message)}</div></div>`; }
