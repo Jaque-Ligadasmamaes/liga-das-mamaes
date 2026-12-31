@@ -39,7 +39,14 @@ function Conteudo() {
     try { await G.conectar(); abrir(); }
     catch (e) { setErro(e.message === 'nao_configurado' ? 'Essa função ainda está sendo ligada pela Liga. Volte em breve.' : 'A conexão com o Google não terminou. Toque de novo para tentar.'); }
   }
-  const salvar = async (novo) => { setDados(novo); setDados(await G.salvarFamilia(novo)); };
+  // Só mostra como salvo o que o Google confirmou. Devolve false se não deu.
+  const salvar = async (novo) => {
+    setErro('');
+    try { setDados(await G.salvarFamilia(novo)); return true; }
+    catch (e) { falhou(e); return false; }
+  };
+  const falhou = (e) => setErro(e.message === 'desconectado' ? 'desconectado' : 'Não salvou no seu Google. Confira a internet e tente de novo.');
+  async function reconectar() { try { await G.conectar(); setErro(''); } catch { setErro('desconectado'); } }
 
   const cache = G.familiaCache();
   if (estado !== 'pronto') return (
@@ -56,12 +63,13 @@ function Conteudo() {
 
   return (
     <div>
+      {erro && <div className="aviso" role="alert" style={{ marginBottom: 12 }}>{erro === 'desconectado' ? <>A conexão com o Google expirou e isso não foi salvo. <button className="link" onClick={reconectar}>Conectar de novo</button> e toque em salvar outra vez.</> : erro}</div>}
       <div className="segmento quatro" role="group" aria-label="Escolha">
         {[['agenda', 'Agenda'], ['remedios', 'Remédios'], ['pastinhas', 'Pastinhas'], ['filhos', 'Filhos']].map(([k, n]) =>
           <button key={k} aria-pressed={aba === k} onClick={() => setBusca(k === 'agenda' ? {} : { aba: k })}>{n}</button>)}
       </div>
-      {aba === 'agenda' && <Agenda dados={dados} />}
-      {aba === 'remedios' && <Remedios dados={dados} salvar={salvar} />}
+      {aba === 'agenda' && <Agenda dados={dados} falhou={falhou} />}
+      {aba === 'remedios' && <Remedios dados={dados} salvar={salvar} falhou={falhou} />}
       {aba === 'pastinhas' && <Pastinhas dados={dados} />}
       {aba === 'filhos' && <Filhos dados={dados} salvar={salvar} />}
       {aba === 'ficha' && <Ficha dados={dados} />}
@@ -81,17 +89,17 @@ function Conteudo() {
 const nomeFilho = (dados, id) => dados.filhos.find((f) => f.id === id)?.nome || '';
 
 /* ---------- Agenda ---------- */
-function Agenda({ dados }) {
+function Agenda({ dados, falhou }) {
   const [eventos, setEventos] = useState(null);
   const [novo, setNovo] = useState(false);
-  const carregar = useCallback(() => G.listarEventos(dados.calendarId).then(setEventos, () => setEventos([])), [dados.calendarId]);
+  const carregar = useCallback(() => G.listarEventos(dados.calendarId).then(setEventos, () => setEventos(false)), [dados.calendarId]);
   useEffect(() => { carregar(); }, [carregar]);
-  if (novo) return <NovoCompromisso dados={dados} aoTerminar={() => { setNovo(false); carregar(); }} />;
+  if (novo) return <NovoCompromisso dados={dados} falhou={falhou} aoTerminar={() => { setNovo(false); carregar(); }} />;
   return (
     <div>
       <button className="botao" style={{ width: '100%' }} onClick={() => setNovo(true)}>Marcar consulta ou compromisso</button>
       <div style={{ marginTop: 14 }}>
-        {eventos === null ? <p className="sub">Carregando…</p> : eventos.length === 0 ? <Vazio emoji="📅" titulo="Nada nos próximos dias">Marque consultas, vacinas e reuniões da escola. O Google avisa antes.</Vazio>
+        {eventos === null ? <p className="sub">Carregando…</p> : eventos === false ? <Vazio emoji="📡" titulo="Não deu para ler sua agenda"><button className="link" onClick={() => { setEventos(null); G.conectado() ? carregar() : G.conectar().then(carregar, () => setEventos(false)); }}>Tentar de novo</button></Vazio> : eventos.length === 0 ? <Vazio emoji="📅" titulo="Nada nos próximos dias">Marque consultas, vacinas e reuniões da escola. O Google avisa antes.</Vazio>
           : <div className="lista">{eventos.slice(0, 30).map((e) => (
             <div key={e.id} className="linha">
               <div className="avatar">{/💊/.test(e.summary) ? '💊' : /vacina/i.test(e.summary) ? '💉' : '📅'}</div>
@@ -102,7 +110,7 @@ function Agenda({ dados }) {
   );
 }
 
-function NovoCompromisso({ dados, aoTerminar }) {
+function NovoCompromisso({ dados, falhou, aoTerminar }) {
   const [d, setD] = useState({ tipo: 'Consulta', titulo: '', filho: '', quando: localInput(24), local: '', antes: '1440' });
   const [enviando, setEnviando] = useState(false);
   const muda = (k) => (e) => setD({ ...d, [k]: e.target.value });
@@ -111,8 +119,7 @@ function NovoCompromisso({ dados, aoTerminar }) {
     setEnviando(true);
     const filho = nomeFilho(dados, d.filho);
     const titulo = `${d.tipo === 'Vacina' ? '💉' : '📅'} ${d.titulo.trim() || d.tipo}${filho ? ` (${filho})` : ''}`;
-    await G.criarEvento(dados.calendarId, eventoGoogle({ titulo, start: new Date(d.quando), minutos: 60, local: d.local.trim(), lembretes: [Number(d.antes), 60] })).catch(() => {});
-    aoTerminar();
+    await G.criarEvento(dados.calendarId, eventoGoogle({ titulo, start: new Date(d.quando), minutos: 60, local: d.local.trim(), lembretes: [Number(d.antes), 60] })).then(aoTerminar, (e) => { setEnviando(false); falhou(e); window.scrollTo(0, 0); });
   }
   return (
     <form onSubmit={salvar}>
@@ -134,7 +141,7 @@ function NovoCompromisso({ dados, aoTerminar }) {
 }
 
 /* ---------- Remédios ---------- */
-function Remedios({ dados, salvar }) {
+function Remedios({ dados, salvar, falhou }) {
   const [novo, setNovo] = useState(false);
   const ativos = dados.remedios.filter((r) => new Date(r.inicio).getTime() + r.dias * 864e5 > Date.now());
   async function dei(r) {
@@ -143,7 +150,9 @@ function Remedios({ dados, salvar }) {
   }
   async function parar(r) {
     if (!window.confirm(`Parar os lembretes de ${r.nome}?`)) return;
-    await Promise.all((r.eventos || []).map((id) => G.apagarEvento(dados.calendarId, id).catch(() => {})));
+    // Evento que a mãe já apagou na agenda responde 404 ou 410: tudo bem.
+    const falhas = await Promise.all((r.eventos || []).map((id) => G.apagarEvento(dados.calendarId, id).then(() => null, (e) => (/_(404|410)$/.test(e.message) ? null : e))));
+    if (falhas.some(Boolean)) return falhou(falhas.find(Boolean));
     await salvar({ ...dados, remedios: dados.remedios.filter((x) => x.id !== r.id) });
   }
   if (novo) return <NovoRemedio dados={dados} salvar={salvar} aoTerminar={() => setNovo(false)} />;
@@ -174,16 +183,19 @@ function NovoRemedio({ dados, salvar, aoTerminar }) {
     e.preventDefault();
     if (!d.nome.trim()) return setErro('Escreva o nome do remédio.');
     setEnviando(true);
+    const criados = [];
     try {
       const filho = nomeFilho(dados, d.filhoId);
       const titulo = `💊 ${d.nome.trim()} ${d.dose.trim()}${filho ? ` (${filho})` : ''}`.replace(/\s+/g, ' ');
       const plano = planoRemedio({ inicio: new Date(d.inicio), intervaloH: Number(d.intervaloH), dias: Number(d.dias) });
-      const criados = [];
       for (const p of plano) criados.push((await G.criarEvento(dados.calendarId, eventoGoogle({ titulo, start: p.start, rrule: p.rrule, descricao: 'Lembrete do app da Liga. Marque "Dei agora" no app.' }))).id);
       const r = { id: uid(), nome: d.nome.trim(), dose: d.dose.trim(), intervaloH: Number(d.intervaloH), dias: Number(d.dias), inicio: new Date(d.inicio).toISOString(), filhoId: d.filhoId, doses: [], eventos: criados };
-      await salvar({ ...dados, remedios: [...dados.remedios, r] });
+      if (!(await salvar({ ...dados, remedios: [...dados.remedios, r] }))) throw new Error('nao_salvou');
       aoTerminar();
-    } catch { setErro('Não deu para criar os lembretes. Confira a internet e tente de novo.'); setEnviando(false); }
+    } catch {
+      // Sem o remédio salvo, os lembretes criados ficariam soltos na agenda.
+      criados.forEach((id) => G.apagarEvento(dados.calendarId, id).catch(() => {}));
+      setErro('Não deu para criar os lembretes. Confira a internet e tente de novo.'); setEnviando(false); }
   }
   return (
     <form onSubmit={enviar}>
@@ -277,10 +289,9 @@ function EditarFilho({ filho, dados, salvar, aoTerminar }) {
     e.preventDefault();
     if (!f.nome.trim()) return;
     const { novo, ...limpo } = f;
-    await salvar({ ...dados, filhos: novo ? [...dados.filhos, limpo] : dados.filhos.map((x) => (x.id === f.id ? limpo : x)) });
-    aoTerminar();
+    await salvar({ ...dados, filhos: novo ? [...dados.filhos, limpo] : dados.filhos.map((x) => (x.id === f.id ? limpo : x)) }) ? aoTerminar() : window.scrollTo(0, 0);
   }
-  async function remover() { if (window.confirm(`Apagar a caderneta de ${f.nome}?`)) { await salvar({ ...dados, filhos: dados.filhos.filter((x) => x.id !== f.id) }); aoTerminar(); } }
+  async function remover() { if (window.confirm(`Apagar a caderneta de ${f.nome}?`)) { await salvar({ ...dados, filhos: dados.filhos.filter((x) => x.id !== f.id) }) && aoTerminar(); } }
   const addVacina = () => { if (vac.nome.trim()) { setF({ ...f, vacinas: [...(f.vacinas || []), { nome: vac.nome.trim(), data: vac.data }] }); setVac({ nome: '', data: '' }); } };
   return (
     <form onSubmit={guardar}>
@@ -289,7 +300,7 @@ function EditarFilho({ filho, dados, salvar, aoTerminar }) {
       <label htmlFor="f-nasc">Nascimento</label><input id="f-nasc" type="date" value={f.nascimento} onChange={muda('nascimento')} />
       <label htmlFor="f-s">Tipo sanguíneo</label>
       <select id="f-s" value={f.sangue} onChange={muda('sangue')}><option value="">Não sei</option>{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((t) => <option key={t}>{t}</option>)}</select>
-      <label htmlFor="f-a">Alergias</label><input id="f-a" value={f.alergias} onChange={muda('alergias')} maxLength={120} placeholder="Ex.: dipirona, camarão" />
+      <label htmlFor="f-a">Alergias</label><input id="f-a" value={f.alergias} onChange={muda('alergias')} maxLength={120} placeholder="Ex.: dipirona. Se não tem, escreva: nenhuma" />
       <label htmlFor="f-p">Pediatra e telefone</label><input id="f-p" value={f.pediatra} onChange={muda('pediatra')} maxLength={120} />
       <label htmlFor="f-c">Convênio e número da carteirinha</label><input id="f-c" value={f.convenio} onChange={muda('convenio')} maxLength={120} />
       <label>Vacinas tomadas</label>
@@ -307,7 +318,7 @@ function EditarFilho({ filho, dados, salvar, aoTerminar }) {
 
 function Contatos({ dados, salvar }) {
   const [c, setC] = useState({ nome: '', telefone: '' });
-  const add = async (e) => { e.preventDefault(); if (!c.nome.trim() || !c.telefone.trim()) return; await salvar({ ...dados, contatos: [...dados.contatos, { ...c, id: uid() }] }); setC({ nome: '', telefone: '' }); };
+  const add = async (e) => { e.preventDefault(); if (!c.nome.trim() || !c.telefone.trim()) return; await salvar({ ...dados, contatos: [...dados.contatos, { ...c, id: uid() }] }) && setC({ nome: '', telefone: '' }); };
   return (
     <div className="bloco">
       <h3>Contatos de emergência</h3>
@@ -330,7 +341,7 @@ function Ficha({ dados }) {
         <div key={f.id} className="ficha-filho">
           <h3>{f.nome} <span className="peq">{idade(f.nascimento)}</span></h3>
           <dl>
-            <dt>Alergias</dt><dd className={f.alergias ? 'alerta' : ''}>{f.alergias || 'Nenhuma conhecida'}</dd>
+            <dt>Alergias</dt><dd className={f.alergias ? 'alerta' : ''}>{f.alergias || 'Não informado'}</dd>
             <dt>Tipo sanguíneo</dt><dd>{f.sangue || 'Não informado'}</dd>
             {remediosAtivos.some((r) => r.filhoId === f.id) && <><dt>Remédios agora</dt><dd>{remediosAtivos.filter((r) => r.filhoId === f.id).map((r) => `${r.nome} ${r.dose}`).join(', ')}</dd></>}
             {f.pediatra && <><dt>Pediatra</dt><dd>{f.pediatra}</dd></>}

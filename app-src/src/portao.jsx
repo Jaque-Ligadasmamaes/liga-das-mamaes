@@ -20,6 +20,9 @@ export default function Portao({ modulo, children }) {
     titulo = 'Seu pedido está com a Jaque';
     texto = 'Assim que ela aprovar, tudo isso aparece aqui. Tem um código de convite? Use agora.';
     acao = <Link className="botao linha-b" to="/entrar">Usar código de convite</Link>;
+  } else if (s.membra.status === 'bloqueada') {
+    titulo = 'Seu acesso não está liberado';
+    texto = 'Se você acha que foi engano, fale com a Jaque.';
   } else {
     titulo = `${nome} está em teste`;
     texto = 'Por enquanto só as mães fundadoras usam. Logo libera para você também.';

@@ -7,7 +7,7 @@ import { Lupa, Seta } from '../icones.jsx';
 
 export function Voltar({ para }) {
   const navegar = useNavigate();
-  return <button className="voltar" onClick={() => (window.history.length > 1 ? navegar(-1) : navegar(para))}><Seta />Voltar</button>;
+  return <button className="voltar" onClick={() => (window.history.state?.idx > 0 ? navegar(-1) : navegar(para))}><Seta />Voltar</button>;
 }
 
 export function Catalogo() {
@@ -22,7 +22,7 @@ export function Catalogo() {
   return (
     <div className="tela">
       <h1>Quem faz</h1>
-      <p className="sub">Negócios das mães da Liga e indicações de quem já usou.</p>
+      <p className="sub">Negócios das mães da Liga e serviços da região.</p>
       <AvisoOffline ativo={neg.offline} />
       <label className="busca" style={{ background: '#fff', boxShadow: 'var(--sombra)', margin: '14px 0 12px' }}>
         <Lupa /><input type="search" placeholder="Buscar por nome ou serviço" value={termo} onChange={(e) => setTermo(e.target.value)} aria-label="Buscar no catálogo" />
@@ -69,6 +69,7 @@ export function Perfil() {
       </div>
       {n.endereco && <div className="bloco"><h3>Onde fica</h3><p className="sub" style={{ margin: '4px 0 0' }}>{n.endereco}</p></div>}
       {n.indicado_por && <div className="bloco"><h3>{n.de_mae ? 'Quem está por trás' : 'Quem indicou'}</h3><p className="sub" style={{ margin: '4px 0 0' }}>{n.indicado_por}</p></div>}
+      {!n.de_mae && !n.indicado_por && <p className="peq">Contato público da região. Nenhuma mãe da Liga indicou ainda.</p>}
       {ep && (
         <a className="bloco cafe" href={safeUrl(ep.link) || undefined} target="_blank" rel="noopener" style={{ display: 'block', textDecoration: 'none' }}>
           <h3>☕ No Café com a Liga</h3>
