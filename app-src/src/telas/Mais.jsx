@@ -18,7 +18,7 @@ export default function Mais() {
       <div className="bloco" style={{ marginTop: 14 }}>
         {s.usuario ? (<>
           <h3>{s.membra?.nome || s.usuario.email}</h3>
-          <p className="sub" style={{ margin: '4px 0 10px' }}>{s.membra?.status === 'pendente' ? 'Pedido de entrada com a Jaque' : NIVEL[s.nivel] || 'Visitante'}{s.admin ? ' · equipe da Liga' : ''}</p>
+          <p className="sub" style={{ margin: '4px 0 10px' }}>{s.admin ? 'Equipe da Liga' : s.membra?.status === 'pendente' ? 'Pedido de entrada com a Jaque' : NIVEL[s.nivel] || 'Visitante'}</p>
           <div className="botoes" style={{ margin: 0 }}>
             {s.membra?.status !== 'aprovada' && <Link className="botao" to="/entrar">Usar convite</Link>}
             <button className="botao linha-b" onClick={s.sair}>Sair</button>

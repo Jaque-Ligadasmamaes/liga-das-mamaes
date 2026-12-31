@@ -46,6 +46,11 @@ export default function Entrar() {
     setEstado(data?.status === 'aprovada' ? 'aprovada' : 'pendente');
   }
 
+  if (s.usuario && s.admin) return (
+    <div className="tela"><div className="ok"><div className="e">🎉</div><h1>Você está dentro!</h1>
+      <p className="sub">Você cuida da Liga, então o app inteiro está liberado. Os pedidos das mães e os convites ficam no Painel, na aba App.</p>
+      <div className="botoes"><Link className="botao" to="/">Ver o app</Link><a className="botao linha-b" href="../painel/#/app">Abrir o Painel</a></div></div></div>
+  );
   if (estado === 'aprovada' || (s.membra?.status === 'aprovada' && estado !== 'enviando' && !codigo)) return (
     <div className="tela"><div className="ok"><div className="e">🎉</div><h1>Bem-vinda à Liga!</h1>
       <p className="sub">Você entrou como {NOMES_NIVEL[s.membra?.nivel] || 'membra'}. Tudo que é das mães da Liga já está liberado para você.</p>
@@ -63,10 +68,8 @@ export default function Entrar() {
       <h1>Entrar na Liga</h1>
       {!s.usuario ? (
         <>
-          <p className="sub">Use sua conta Google. A gente só vê seu nome e e-mail.</p>
+          <p className="sub">Use sua conta Google. A gente só vê seu nome, e-mail e foto.{codigo && ' Seu convite já está guardado.'}</p>
           <form onSubmit={(e) => e.preventDefault()}>
-            <label htmlFor="e-cod">Código de convite (se tiver)</label>
-            <input id="e-cod" value={codigo} onChange={(e) => { setCodigo(e.target.value); guardarConvite(e.target.value.trim()); }} autoCapitalize="characters" placeholder="Ex.: LIGA20" maxLength={30} />
             {erro && <div className="erro">{erro}</div>}
             <div className="google-oficial" ref={refBotao} aria-busy={estado === 'indo'} />
             {estado === 'indo' && <p className="peq">Entrando…</p>}
