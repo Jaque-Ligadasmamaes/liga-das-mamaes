@@ -29,3 +29,19 @@ export function conferirToque(sequencia, toques) {
   if (toques[i] !== sequencia[i]) return 'errou';
   return toques.length === sequencia.length ? 'completou' : 'continua';
 }
+
+// Sorteia um alvo (diferente do anterior) e as opções, já embaralhadas, com o alvo entre elas.
+export function rodadaEscolha(lista, quantas, anterior, rnd = Math.random) {
+  const alvo = embaralhar(lista.filter((x) => x !== anterior), rnd)[0];
+  const outras = embaralhar(lista.filter((x) => x !== alvo), rnd).slice(0, quantas - 1);
+  return { alvo, opcoes: embaralhar([alvo, ...outras], rnd) };
+}
+
+// Contar: até 5 no começo, até 10 depois. As opções são números vizinhos, em ordem.
+export function rodadaContar(rodada, anterior, rnd = Math.random) {
+  const max = rodada < 4 ? 5 : 10;
+  let n = 1 + Math.floor(rnd() * max);
+  if (n === anterior) n = n === max ? 1 : n + 1;
+  const ini = Math.min(Math.max(1, n - Math.floor(rnd() * 3)), max - 2);
+  return { n, opcoes: [ini, ini + 1, ini + 2] };
+}

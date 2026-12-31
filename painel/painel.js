@@ -318,12 +318,15 @@ async function telaLogin() {
   });
 }
 
+// Vídeo sugerido para o Cineminha: ainda escondido e com ordem a partir de 900. Aprovado, perde os 900.
+const videosSugeridos = (...sel) => sb.from('videos_kids').select(...sel).eq('ativo', false).gte('ordem', 900);
+
 async function contarPendencias() {
   const c = (t, col, v) => sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v);
   const em = sb.from('emails_liga').select('id', { count: 'exact', head: true }).in('status', ['novo', 'resumido']).not('acao', 'is', null);
-  const [n, a, v, l, e, w, lg, ig, ex] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente'), c('ideias_maes', 'status', 'pendente'), c('experiencias', 'status', 'pendente')]);
-  const p = { experiencias: ex.count || 0, ideias: ig.count || 0, lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
-  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares + p.ideias + p.experiencias;
+  const [n, a, v, l, e, w, lg, ig, ex, vk] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente'), c('ideias_maes', 'status', 'pendente'), c('experiencias', 'status', 'pendente'), videosSugeridos('id', { count: 'exact', head: true })]);
+  const p = { videos: vk.count || 0, experiencias: ex.count || 0, ideias: ig.count || 0, lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
+  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares + p.ideias + p.experiencias + p.videos;
   $('#badge').hidden = !total; $('#badge').textContent = total;
   return p;
 }
@@ -367,6 +370,7 @@ async function telaInicio() {
   const dia = m.por_dia || []; const maxd = Math.max(1, ...dia.map((d) => d.visitas));
   const pendTxt = [
     pend.ideias && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>💡 ${pend.ideias} ideia(s) das mães para aprovar</b></a>`,
+    pend.videos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎬 ${pend.videos} vídeo(s) do Cineminha para aprovar</b></a>`,
     pend.experiencias && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>💬 ${pend.experiencias} comentário(s) de lugares para aprovar</b></a>`,
     pend.lugares && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🌳 ${pend.lugares} lugar(es) kids para aprovar</b></a>`,
     pend.negocios && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>📒 ${pend.negocios} indicação(ões) para aprovar</b></a>`,
@@ -398,13 +402,14 @@ async function telaInicio() {
 }
 
 async function telaAprovar() {
-  const [n, a, v, lu, im, ex] = await Promise.all([
+  const [n, a, v, lu, im, ex, vk] = await Promise.all([
     sb.from('negocios').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('achadinhos').select('*').eq('status', 'sugerido').order('criado_em'),
     sb.from('conteudos').select('*').eq('status', 'ideia').order('criado_em'),
     sb.from('lugares').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('ideias_maes').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('experiencias').select('*, lugares(nome, cidade), membras(nome)').eq('status', 'pendente').order('criado_em'),
+    videosSugeridos('*').order('ordem'),
   ]);
   contarPendencias();
   // Lugares com dúvida: a descrição começa com "DÚVIDA: pergunta", depois "---" e o texto que vai para o app.
@@ -462,6 +467,31 @@ ${esc(r.passos)}</p>` : ''}
       toast('Link salvo ✔ Agora é só publicar.'); rota();
     }));
   });
+  const videos = vk.data || [];
+  const blocoVideos = videos.length ? `<h2 class="titulo-sec">🎬 Vídeos para o Cineminha</h2>
+    <p class="small muted">Toque na foto para assistir. Tire os que não quiser e publique o resto de uma vez.</p>
+    ${videos.length > 1 ? `<button class="btn verde peq" style="margin-bottom:.75rem" data-videosok="${videos.map((r) => r.id).join(',')}">Publicar os ${videos.length} de uma vez</button>` : ''}
+    ${videos.map((r) => `<div class="item"><a href="https://www.youtube.com/watch?v=${esc(r.youtube_id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(r.youtube_id)}/mqdefault.jpg" alt="Assistir ${esc(r.titulo)}" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px"></a>
+      <h3>${esc(r.titulo)}</h3><div class="small muted">${r.faixa === 'todas' ? 'Todas as idades' : esc(r.faixa.replace('-', ' a ')) + ' anos'}</div>
+      <div class="acoes"><button class="btn verde peq" data-videosok="${r.id}">Publicar no app</button><button class="btn perigo peq" data-videonao="${r.id}">Tirar</button></div></div>`).join('')}` : '';
+  setTimeout(() => {
+    $$('[data-videosok]').forEach((b) => b.addEventListener('click', async () => {
+      const lista = b.dataset.videosok.split(',').map((id) => videos.find((r) => r.id === id));
+      if (lista.length > 1 && !confirm(`Publicar ${lista.length} vídeos no app?`)) return;
+      b.disabled = true;
+      const res = await Promise.all(lista.map((r) => sb.from('videos_kids').update({ ativo: true, ordem: r.ordem - 900 }).eq('id', r.id)));
+      const erro = res.find((x) => x.error);
+      toast(erro ? 'Nem todos foram publicados: ' + erro.error.message : 'Publicado! 💗'); rota();
+    }));
+    // Tirar só esconde: perde os 900 e continua em Conteúdo, onde dá para reativar.
+    $$('[data-videonao]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      const r = videos.find((x) => x.id === b.dataset.videonao);
+      const { error } = await sb.from('videos_kids').update({ ordem: r.ordem - 900 }).eq('id', r.id);
+      if (error) { b.disabled = false; return toast('Não deu: ' + error.message); }
+      toast('Tirado da lista'); rota();
+    }));
+  });
   setTimeout(() => $$('[data-lote]').forEach((b) => b.addEventListener('click', async () => {
     const [ent, st, ids] = b.dataset.lote.split('|');
     const lista = ids.split(',');
@@ -501,6 +531,7 @@ ${esc(r.passos)}</p>` : ''}
     ${bloco('💡 Ideias da Liga enviadas no app', im.data || [], 'ideias_maes', 'aprovada', 'arquivada', 'Publicar no app')}
     ${bloco('💬 Como foi nos lugares', ex.data || [], 'experiencias', 'aprovada', 'arquivada', 'Publicar no app', true)}
     ${bloco('🌳 Lugares kids indicados no app', lugares, 'lugares', 'aprovado', 'arquivado', 'Publicar no app', true)}
+    ${blocoVideos}
     ${bloco('🎬 Ideias de vídeo', v.data || [], 'conteudos', 'aprovado', 'descartado', 'Aprovar ideia')}
   </div>`;
 }
