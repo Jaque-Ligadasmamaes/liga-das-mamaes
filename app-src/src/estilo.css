@@ -201,3 +201,16 @@ button.link { border: 0; background: none; padding: 0; color: var(--cinza); text
 .vem a span:not(.e) { font-size: 13px; color: var(--cinza); line-height: 1.35; display: block; }
 .vem a .e { font-size: 24px; }
 .marca .conta { margin-left: auto; font-weight: 650; font-size: 14px; color: var(--petroleo); text-decoration: none; background: var(--branco); border: 1.5px solid var(--areia); padding: 8px 14px; border-radius: 999px; min-height: 38px; display: inline-flex; align-items: center; }
+.grade-ideias { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+.grade-ideias > .vazio, .grade-ideias > p { grid-column: span 2; }
+.ideia { border: 0; padding: 0; background: var(--branco); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; text-align: left; cursor: pointer; display: flex; flex-direction: column; }
+.ideia .foto { aspect-ratio: 4/3; background: var(--areia); display: grid; place-items: center; font-size: 46px; }
+.ideia .foto img { width: 100%; height: 100%; object-fit: cover; }
+.ideia .txt { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.ideia h3 { font-size: 14.5px; line-height: 1.3; }
+.detalhe-ideia .capa { aspect-ratio: 16/10; border-radius: var(--raio-g); background: var(--areia); display: grid; place-items: center; font-size: 80px; overflow: hidden; }
+.detalhe-ideia .capa img { width: 100%; height: 100%; object-fit: cover; }
+.detalhe-ideia ul, .detalhe-ideia ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; font-size: 16px; }
+.detalhe-ideia ol li { margin-bottom: 6px; }
+.icones span.alergeno { background: #FCEBC4; color: #6B4700; font-weight: 600; }
+.vem a:last-child:nth-child(odd) { grid-column: span 2; min-height: 0; }

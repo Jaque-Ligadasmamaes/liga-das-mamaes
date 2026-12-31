@@ -13,6 +13,7 @@ const ATALHOS_APP = [
   ['/perguntas', '💬', 'Perguntas', 'Pergunte com seu nome ou anônima.'],
   ['/kids', '🎬', 'Cantinho Kids', 'Vídeos escolhidos e joguinhos.'],
   ['/familia', '📅', 'Minha Família', 'Consultas, remédios e documentos.'],
+  ['/ideias', '💡', 'Ideias da Liga', 'Receitinhas e socorro para a escola.'],
   ['/achadinhos', '🎁', 'Achadinhos', 'Ofertas e cupons da semana.'],
   ['/mais', '☕', 'Café com a Liga', 'Histórias das mães da Liga.'],
 ];

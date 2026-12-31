@@ -3,7 +3,7 @@ import { sb } from './dados.js';
 
 const Ctx = createContext(null);
 export const MODULOS = {
-  bora: 'Bora junto', mapa: 'Mapa da Liga', perguntas: 'Perguntas da Liga', kids: 'Cantinho Kids', familia: 'Minha Família',
+  bora: 'Bora junto', mapa: 'Mapa da Liga', perguntas: 'Perguntas da Liga', kids: 'Cantinho Kids', familia: 'Minha Família', ideias: 'Ideias da Liga',
 };
 const CONVITE = 'liga:convite';
 export const guardarConvite = (c) => { try { c ? localStorage.setItem(CONVITE, c) : localStorage.removeItem(CONVITE); } catch {} };

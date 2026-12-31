@@ -167,6 +167,20 @@ const ENT = {
     ],
     novo: { status: 'aprovado', tipo: 'restaurante', comodidades: [] },
   },
+  ideias_maes: {
+    nome: 'Ideias da Liga (app)', icone: '💡', titulo: (r) => `${r.emoji || ''} ${r.titulo}`, ordem: ['criado_em', false],
+    sub: (r) => [r.tipo === 'receita' ? 'Receita' : 'Escola', r.autora_nome, r.status].filter(Boolean).join(' · '),
+    campos: [
+      ['tipo', 'Tipo', 'select', { op: [['receita', 'Receita'], ['escola', 'Para a escola']], req: true }],
+      ['titulo', 'Nome', 'text', { req: true }], ['resumo', 'Em uma frase', 'text'], ['emoji', 'Emoji', 'text'],
+      ['idade_min_meses', 'Idade mínima em meses (receitas)', 'number'],
+      ['alergenos', 'Alergênicos (separe por vírgula)', 'lista', { ph: 'leite, ovo, trigo, aveia, amendoim, castanhas, soja, peixe' }],
+      ['itens', 'Ingredientes ou materiais (um por linha)', 'textarea'], ['passos', 'Passo a passo (um por linha)', 'textarea'],
+      ['tempo_min', 'Minutos', 'number'], ['foto_url', 'Foto', 'foto'], ['autora_nome', 'Ideia de', 'text'],
+      ['status', 'Situação', 'select', { op: [['pendente', 'Aguardando aprovação'], ['aprovada', 'Publicada no app'], ['arquivada', 'Arquivada']] }],
+    ],
+    novo: { status: 'aprovada', tipo: 'receita', alergenos: [], autora_nome: 'Equipe da Liga' },
+  },
   videos_kids: {
     nome: 'Vídeos do Cantinho Kids (app)', icone: '🎬', titulo: (r) => r.titulo, ordem: ['ordem', true],
     sub: (r) => [r.faixa === 'todas' ? 'todas as idades' : r.faixa + ' anos', r.ativo ? 'no app' : 'escondido'].join(' · '),
@@ -302,9 +316,9 @@ async function telaLogin() {
 async function contarPendencias() {
   const c = (t, col, v) => sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v);
   const em = sb.from('emails_liga').select('id', { count: 'exact', head: true }).in('status', ['novo', 'resumido']).not('acao', 'is', null);
-  const [n, a, v, l, e, w, lg] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente')]);
-  const p = { lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
-  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares;
+  const [n, a, v, l, e, w, lg, ig] = await Promise.all([c('negocios', 'status', 'pendente'), c('achadinhos', 'status', 'sugerido'), c('conteudos', 'status', 'ideia'), c('leads', 'status', 'novo'), em, c('wa_pendencias', 'status', 'aberta'), c('lugares', 'status', 'pendente'), c('ideias_maes', 'status', 'pendente')]);
+  const p = { ideias: ig.count || 0, lugares: lg.count || 0, negocios: n.count || 0, achadinhos: a.count || 0, conteudos: v.count || 0, leads: l.count || 0, emails: e.count || 0, grupos: w.count || 0 };
+  const total = p.negocios + p.achadinhos + p.conteudos + p.lugares + p.ideias;
   $('#badge').hidden = !total; $('#badge').textContent = total;
   return p;
 }
@@ -347,6 +361,7 @@ async function telaInicio() {
   })));
   const dia = m.por_dia || []; const maxd = Math.max(1, ...dia.map((d) => d.visitas));
   const pendTxt = [
+    pend.ideias && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>💡 ${pend.ideias} ideia(s) das mães para aprovar</b></a>`,
     pend.lugares && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🌳 ${pend.lugares} lugar(es) kids para aprovar</b></a>`,
     pend.negocios && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>📒 ${pend.negocios} indicação(ões) para aprovar</b></a>`,
     pend.achadinhos && `<a class="item" href="#/aprovar" style="text-decoration:none;color:inherit"><b>🎁 ${pend.achadinhos} achadinho(s) para aprovar</b></a>`,
@@ -377,11 +392,12 @@ async function telaInicio() {
 }
 
 async function telaAprovar() {
-  const [n, a, v, lu] = await Promise.all([
+  const [n, a, v, lu, im] = await Promise.all([
     sb.from('negocios').select('*').eq('status', 'pendente').order('criado_em'),
     sb.from('achadinhos').select('*').eq('status', 'sugerido').order('criado_em'),
     sb.from('conteudos').select('*').eq('status', 'ideia').order('criado_em'),
     sb.from('lugares').select('*').eq('status', 'pendente').order('criado_em'),
+    sb.from('ideias_maes').select('*').eq('status', 'pendente').order('criado_em'),
   ]);
   contarPendencias();
   // Achadinhos: filtro por loja (a busca diária traz até 20 de cada)
@@ -399,8 +415,10 @@ async function telaAprovar() {
         <button class="btn peq" data-salvarlink="${r.id}">Salvar link</button>
       </div>` : '';
   const bloco = (titulo, itens, ent, sim, nao, simTxt) => `<h2 class="titulo-sec">${titulo}</h2>` + (itens.length ? itens.map((r) => `
-    <div class="item"><div class="linha">${r.imagem_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
-      ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}
+    <div class="item"><div class="linha">${r.imagem_url || r.foto_url ? `<img class="miniatura" src="${esc(safeUrl(r.imagem_url || r.foto_url))}" alt="">` : ''}<div style="flex:1"><h3>${esc(ENT[ent].titulo(r))}</h3><div class="small muted">${esc(ENT[ent].sub(r))}</div></div></div>
+      ${r.descricao ? `<p class="small">${esc(r.descricao)}</p>` : ''}${r.roteiro ? `<p class="small">${esc(r.roteiro)}</p>` : ''}${r.passos ? `<p class="small" style="white-space:pre-wrap">${esc(r.itens || '')}
+
+${esc(r.passos)}</p>` : ''}
       ${r.sugerido_por ? `<p class="small muted">Indicado por ${esc(r.sugerido_por)}</p>` : ''}${r.indicado_por ? `<p class="small muted">Indicado por ${esc(r.indicado_por)}${r.contato_indicacao ? ' · ' + esc(r.contato_indicacao) : ''}</p>` : ''}
       ${ent === 'achadinhos' && (r.nota || r.vendas) ? `<p class="small muted">${r.nota ? '⭐ ' + esc(r.nota) : ''}${r.vendas ? ' · ' + esc(r.vendas) + ' vendidos' : ''}${r.preco_antigo ? ' · antes ' + esc(brl(r.preco_antigo)) : ''}</p>` : ''}
       ${r.link && ent === 'achadinhos' && !r.precisa_link ? `<a class="small" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">Abrir oferta ↗</a>` : ''}
@@ -458,13 +476,14 @@ async function telaAprovar() {
   return topo('Aprovar') + `<div class="pcorpo">
     ${norte}${chips}${bloco('🎁 Achadinhos', achados, 'achadinhos', 'publicado', 'descartado', 'Publicar no site')}
     ${bloco('📒 Indicações para o Guia', n.data || [], 'negocios', 'aprovado', 'arquivado', 'Aprovar')}
+    ${bloco('💡 Ideias da Liga enviadas no app', im.data || [], 'ideias_maes', 'aprovada', 'arquivada', 'Publicar no app')}
     ${bloco('🌳 Lugares kids indicados no app', lu.data || [], 'lugares', 'aprovado', 'arquivado', 'Publicar no app')}
     ${bloco('🎬 Ideias de vídeo', v.data || [], 'conteudos', 'aprovado', 'descartado', 'Aprovar ideia')}
   </div>`;
 }
 
 function telaConteudo() {
-  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'lugares', 'videos_kids', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
+  return topo('Conteúdo') + `<div class="pcorpo">${['ideias', 'emails_liga', 'temas', 'achadinhos', 'negocios', 'lugares', 'ideias_maes', 'videos_kids', 'episodios', 'eventos', 'conteudos', 'lancamentos'].map((k) => `
     <a class="item" href="#/lista/${k}" style="text-decoration:none;color:inherit"><div class="linha"><h3>${ENT[k].icone} ${ENT[k].nome}</h3><span>›</span></div></a>`).join('')}
     <a class="item" href="../" target="_blank" style="text-decoration:none;color:inherit"><div class="linha"><h3>🌐 Ver o site</h3><span>↗</span></div></a>
   </div>`;
@@ -775,7 +794,7 @@ async function telaAgente(slug) {
 
 /* ---------- App da Liga: membras, convites, seletor de níveis, moderação ---------- */
 const NIVEIS = [['visitante', 'Visitante'], ['membra', 'Membra'], ['fundadora', 'Fundadora'], ['plus', 'Plus']];
-const MODS = [['bora', '🙋‍♀️ Bora junto'], ['mapa', '🗺️ Mapa'], ['perguntas', '💬 Perguntas'], ['kids', '🎬 Cantinho Kids'], ['familia', '📅 Minha Família']];
+const MODS = [['bora', '🙋‍♀️ Bora junto'], ['mapa', '🗺️ Mapa'], ['perguntas', '💬 Perguntas'], ['kids', '🎬 Cantinho Kids'], ['familia', '📅 Minha Família'], ['ideias', '💡 Ideias da Liga']];
 const URL_APP = 'https://jaque-ligadasmamaes.github.io/liga-das-mamaes/app/';
 
 async function telaApp() {
