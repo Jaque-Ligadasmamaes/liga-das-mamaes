@@ -13,13 +13,32 @@ export async function clientId() {
   return (data?.valor || '').trim();
 }
 
-function carregarGis() {
+export function carregarGis() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
   return new Promise((ok, falha) => {
     const s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => falha(new Error('sem internet'));
     document.head.appendChild(s);
   });
+}
+
+async function novoNonce() {
+  const cru = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cru));
+  return [cru, Array.from(new Uint8Array(resumo), (b) => b.toString(16).padStart(2, '0')).join('')];
+}
+
+// Botão oficial do Google. Devolve o comprovante de login, sem precisar do segredo da chave.
+export async function botaoEntrar(el, aoEntrar) {
+  const id = await clientId();
+  if (!id) throw new Error('nao_configurado');
+  const [[cru, resumo]] = await Promise.all([novoNonce(), carregarGis()]);
+  window.google.accounts.id.initialize({
+    client_id: id, nonce: resumo, ux_mode: 'popup', auto_select: false,
+    callback: (r) => aoEntrar({ token: r.credential, nonce: cru }),
+  });
+  el.replaceChildren();
+  window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: Math.min(el.clientWidth || 320, 400) });
 }
 
 export const conectado = () => token && Date.now() < expira;

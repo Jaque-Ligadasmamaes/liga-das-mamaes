@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { sb } from '../dados.js';
 import { useSessao, guardarConvite, conviteGuardado } from '../sessao.jsx';
+import { botaoEntrar } from '../google.js';
 import { Voltar } from './Catalogo.jsx';
 
 const NOMES_NIVEL = { membra: 'membra', fundadora: 'fundadora', plus: 'Plus' };
@@ -17,7 +18,22 @@ export default function Entrar() {
   useEffect(() => { if (busca.get('c')) guardarConvite(busca.get('c')); }, [busca]);
   useEffect(() => { if (s.usuario && !nome) setNome(s.membra?.nome || s.usuario.user_metadata?.full_name || ''); }, [s.usuario, s.membra]);
 
-  async function google() { guardarConvite(codigo.trim()); setEstado('indo'); const { error } = await s.entrarGoogle(); if (error) { setEstado(''); setErro('Não deu para abrir o Google. Tente de novo.'); } }
+  const refBotao = useRef(null);
+  const visitante = !s.carregando && !s.usuario;
+  const [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    if (!visitante || !refBotao.current) return undefined;
+    let ativo = true;
+    botaoEntrar(refBotao.current, async (cred) => {
+      if (!ativo) return;
+      setErro(''); setEstado('indo');
+      const { error } = await s.entrarGoogle(cred).catch((error) => ({ error }));
+      if (!ativo) return;
+      setEstado('');
+      if (error) { setErro('O Google respondeu, mas a Liga não conseguiu abrir sua conta. Toque no botão de novo.'); setTentativa((n) => n + 1); }
+    }).catch(() => ativo && setErro('O botão do Google não carregou. Confira a internet e abra esta tela de novo.'));
+    return () => { ativo = false; };
+  }, [visitante, tentativa]);
 
   async function confirmar(e) {
     e.preventDefault();
@@ -48,11 +64,12 @@ export default function Entrar() {
       {!s.usuario ? (
         <>
           <p className="sub">Use sua conta Google. A gente só vê seu nome e e-mail.</p>
-          <form onSubmit={(e) => { e.preventDefault(); google(); }}>
+          <form onSubmit={(e) => e.preventDefault()}>
             <label htmlFor="e-cod">Código de convite (se tiver)</label>
-            <input id="e-cod" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoCapitalize="characters" placeholder="Ex.: LIGA20" maxLength={30} />
+            <input id="e-cod" value={codigo} onChange={(e) => { setCodigo(e.target.value); guardarConvite(e.target.value.trim()); }} autoCapitalize="characters" placeholder="Ex.: LIGA20" maxLength={30} />
             {erro && <div className="erro">{erro}</div>}
-            <div className="botoes"><button className="botao google" disabled={estado === 'indo'}><span className="g" aria-hidden>G</span>Entrar com Google</button></div>
+            <div className="google-oficial" ref={refBotao} aria-busy={estado === 'indo'} />
+            {estado === 'indo' && <p className="peq">Entrando…</p>}
           </form>
           <p className="peq">Ao entrar você aceita as regras da Liga: respeito, sem spam e sem vender fora do lugar certo.</p>
         </>

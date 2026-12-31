@@ -214,3 +214,5 @@ button.link { border: 0; background: none; padding: 0; color: var(--cinza); text
 .detalhe-ideia ol li { margin-bottom: 6px; }
 .icones span.alergeno { background: #FCEBC4; color: #6B4700; font-weight: 600; }
 .vem a:last-child:nth-child(odd) { grid-column: span 2; min-height: 0; }
+
+.google-oficial { min-height: 44px; margin: 18px 0 6px; display: flex; justify-content: center; }
