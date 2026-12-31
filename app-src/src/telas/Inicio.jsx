@@ -33,7 +33,7 @@ export default function Inicio() {
         <Link className="conta" to={sessao?.usuario ? '/mais' : '/entrar'}>{sessao?.membra ? `Oi, ${sessao.membra.nome.split(' ')[0]}` : 'Entrar'}</Link></div>
       <AvisoOffline ativo={neg.offline} />
       <section className="heroi">
-        <Link className="ajudante" to="/assistente" aria-label="Conversar com a assistente da Liga"><Figura tamanho={84} /></Link>
+        <Link className="ajudante" to="/assistente" aria-label="Conversar com a assistente da Liga"><Figura acena /></Link>
         <h1>Oi, precisa de quê?</h1>
         <form className="busca" onSubmit={(e) => { e.preventDefault(); pedir(termo); }}>
           <input type="search" enterKeyHint="send" placeholder="Pediatra, bolo, passeio…" value={termo} onChange={(e) => setTermo(e.target.value)} aria-label="Pedir ajuda à assistente da Liga" />

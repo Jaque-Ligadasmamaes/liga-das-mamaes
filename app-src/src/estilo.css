@@ -218,8 +218,9 @@ button.link { border: 0; background: none; padding: 0; color: var(--cinza); text
 .google-oficial { min-height: 44px; margin: 18px 0 6px; display: flex; justify-content: center; }
 
 /* Assistente da Liga */
-.figura { flex: none; display: block; }
-.heroi .ajudante { position: absolute; right: 16px; top: 18px; z-index: 2; border-radius: 50%; }
+.figura { flex: none; display: block; width: 68px; height: 68px; border-radius: 50%; background: var(--mostarda); object-fit: cover; }
+.figura-acena { display: block; width: 100%; height: auto; }
+.heroi .ajudante { position: absolute; right: 20px; top: 14px; width: 134px; z-index: 1; }
 .heroi::before { display: none; }
 .busca button { border: 0; background: none; padding: 0; width: 44px; height: 44px; margin-right: -10px; display: grid; place-items: center; cursor: pointer; color: var(--petroleo); }
 .quem { display: flex; gap: 14px; align-items: center; margin: 4px 0 18px; }
@@ -236,4 +237,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--cinza); text
 .escrever { position: sticky; bottom: calc(76px + var(--base-segura)); display: flex; gap: 8px; background: var(--branco); padding: 6px; border-radius: 18px; box-shadow: var(--sombra); margin-top: 12px; }
 .escrever input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 12px; font-size: 16px; min-height: 48px; }
 .escrever .botao { min-height: 48px; }
-.heroi::after { background: var(--petroleo-claro); }
+.heroi { padding-top: 52px; }
+.heroi h1 { font-size: 38px; margin-bottom: 26px; }
+.heroi::after { width: 128px; height: 128px; right: 6px; top: 28px; }
+@media (max-width: 370px) { .heroi h1 { font-size: 30px; } .heroi .ajudante { width: 104px; top: 52px; right: 20px; } .heroi::after { width: 100px; height: 96px; top: 66px; } }
